@@ -16,6 +16,7 @@ interface Props {
   maxChars: number;
   running: boolean;
   generating?: boolean;
+  aiLabel?: string;
   battle: BattleRunResponse | null;
   onRunBattle: (forceRefresh?: boolean) => void;
   onQuickGenerate?: () => void;
@@ -59,6 +60,7 @@ export function ArenaSplitView({
   maxChars,
   running,
   generating = false,
+  aiLabel = "AI 105B",
   battle,
   onRunBattle,
   onQuickGenerate,
@@ -445,11 +447,11 @@ export function ArenaSplitView({
                 type="button"
                 onClick={onQuickGenerate}
                 disabled={generating || running}
-                title="Generate a fresh random stress-test prompt using sarvam-105b"
+                title={`Generate a fresh random stress-test prompt using ${aiLabel}`}
                 className="inline-flex items-center gap-1.5 rounded-md border border-emerald-400/60 bg-emerald-500/15 px-3 py-1.5 font-mono text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
               >
                 <Dices className="h-3.5 w-3.5" />
-                {generating ? "GEN..." : "AI 105B"}
+                {generating ? "GEN..." : aiLabel}
               </button>
             )}
 

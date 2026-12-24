@@ -173,7 +173,7 @@ export function SettingsModal({ onClose, onChanged }: Props) {
             <div className="flex flex-col gap-2 rounded-md border border-arcade-border bg-arcade-deep p-3.5 font-mono text-xs">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-white">PRIMARY AI PROMPT GENERATOR</span>
-                <span className="text-[10px] text-arcade-cyan">Used by AI 105B button</span>
+                <span className="text-[10px] text-arcade-cyan">Used by Arena AI button</span>
               </div>
               <select
                 value={primaryLlm}

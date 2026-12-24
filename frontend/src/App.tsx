@@ -362,6 +362,17 @@ export default function App() {
   const insertTag = (tag: string) => setPromptText((prev) => `${prev}${prev.endsWith(" ") || !prev ? "" : " "}${tag} `);
   const filteredBugs = bugFilter === "ALL" ? bugs : bugs.filter((b) => b.severity === bugFilter);
 
+  const aiBtnLabel =
+    chaosModel === "deepseekv4.1-flash-1214"
+      ? "AI DS-FLASH"
+      : chaosModel === "deepseekv4.1-flash-1017-interactive"
+      ? "AI DS-FAST"
+      : chaosModel === "deepseekv4-pro"
+      ? "AI DS-PRO"
+      : chaosModel === "sarvam-105b"
+      ? "AI 105B-R"
+      : "AI 105B";
+
   const sandboxControls = (
     <div className="flex flex-col gap-3 rounded-md border border-arcade-border bg-arcade-deep p-3 font-mono text-xs">
       {/* AI Chaos Generator (Sarvam-105B) */}
@@ -369,7 +380,7 @@ export default function App() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-300">
             <Dices className="h-3.5 w-3.5" />
-            AI CHAOS GENERATOR · POST /v2/chat/completions
+            AI CHAOS GENERATOR ({chaosModel}) · POST /v2/chat/completions
           </span>
           <div className="flex flex-wrap gap-1.5">
             <button
@@ -379,7 +390,7 @@ export default function App() {
               className="inline-flex items-center gap-1 rounded border border-emerald-400/70 bg-emerald-500/20 px-2.5 py-1 text-[10px] font-bold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-50"
             >
               <Dices className="h-3 w-3" />
-              {generating ? "GENERATING..." : "GENERATE WITH 105B"}
+              {generating ? "GENERATING..." : `GENERATE (${aiBtnLabel.replace(/^AI /, "")})`}
             </button>
             <button
               type="button"
@@ -654,6 +665,7 @@ export default function App() {
                 maxChars={maxChars}
                 running={running}
                 generating={generating}
+                aiLabel={aiBtnLabel}
                 battle={activeBattle}
                 onRunBattle={handleRunBattle}
                 onQuickGenerate={() => handleGeneratePrompt(false)}

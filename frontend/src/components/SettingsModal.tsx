@@ -19,6 +19,7 @@ export function SettingsModal({ onClose, onChanged }: Props) {
   const [maxCalls, setMaxCalls] = useState(250);
   const [liveUsed, setLiveUsed] = useState(0);
   const [dryRun, setDryRun] = useState(true);
+  const [primaryLlm, setPrimaryLlm] = useState("sarvam-105b-conversations");
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [hasKey, setHasKey] = useState(false);
   const [maskedKey, setMaskedKey] = useState("");
@@ -33,6 +34,7 @@ export function SettingsModal({ onClose, onChanged }: Props) {
       setMaxCalls(s.max_live_api_calls);
       setLiveUsed(s.live_calls_used);
       setDryRun(s.dry_run);
+      setPrimaryLlm(s.sarvam_llm_model || "sarvam-105b-conversations");
       setHasKey(s.has_api_key);
       setMaskedKey(s.api_key_masked);
       setCachedTts(s.cached_tts_entries);
@@ -54,9 +56,10 @@ export function SettingsModal({ onClose, onChanged }: Props) {
     setError(null);
     setNotice(null);
     try {
-      const body: { max_live_api_calls: number; dry_run: boolean; sarvam_api_key?: string } = {
+      const body: { max_live_api_calls: number; dry_run: boolean; sarvam_llm_model: string; sarvam_api_key?: string } = {
         max_live_api_calls: maxCalls,
         dry_run: dryRun,
+        sarvam_llm_model: primaryLlm,
       };
       if (apiKeyInput.trim()) body.sarvam_api_key = apiKeyInput.trim();
       const s = await api.updateSettings(body);
@@ -164,6 +167,25 @@ export function SettingsModal({ onClose, onChanged }: Props) {
                   Enable <strong>DRY-RUN Mock Mode</strong> (0 live credits used when checked)
                 </span>
               </label>
+            </div>
+
+            {/* Section 1b: Primary AI Prompt Generator */}
+            <div className="flex flex-col gap-2 rounded-md border border-arcade-border bg-arcade-deep p-3.5 font-mono text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-white">PRIMARY AI PROMPT GENERATOR</span>
+                <span className="text-[10px] text-arcade-cyan">Used by AI 105B button</span>
+              </div>
+              <select
+                value={primaryLlm}
+                onChange={(e) => setPrimaryLlm(e.target.value)}
+                className="rounded border border-arcade-border bg-arcade-card px-2.5 py-1.5 text-white"
+              >
+                <option value="sarvam-105b-conversations">sarvam-105b-conversations (fast · Indic slang)</option>
+                <option value="deepseekv4.1-flash-1214">DeepSeek V4.1 Flash 1214 (GA · crisp)</option>
+                <option value="deepseekv4.1-flash-1017-interactive">DeepSeek V4.1 Flash Interactive (200+ tok/s)</option>
+                <option value="deepseekv4-pro">DeepSeek V4 Pro (beta · if provisioned)</option>
+                <option value="sarvam-105b">sarvam-105b (reasoning · slower)</option>
+              </select>
             </div>
 
             {/* Section 2: Local API Key */}

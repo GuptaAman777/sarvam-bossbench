@@ -134,6 +134,7 @@ export const api = {
     req<{
       dry_run: boolean;
       max_live_api_calls: number;
+      sarvam_llm_model: string;
       live_calls_used: number;
       cache_hits: number;
       cached_entries: number;
@@ -146,11 +147,13 @@ export const api = {
   updateSettings: (body: {
     max_live_api_calls?: number;
     dry_run?: boolean;
+    sarvam_llm_model?: string;
     sarvam_api_key?: string;
   }) =>
     req<{
       dry_run: boolean;
       max_live_api_calls: number;
+      sarvam_llm_model: string;
       live_calls_used: number;
       cache_hits: number;
       cached_entries: number;
@@ -173,7 +176,7 @@ export const api = {
     chaos_tier?: 1 | 2 | 3;
     boss_name?: string;
     custom_hint?: string;
-    model?: "sarvam-105b-conversations" | "sarvam-105b";
+    model?: string;
     temperature?: number;
     max_chars?: number;
   }) =>

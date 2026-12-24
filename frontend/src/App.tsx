@@ -41,7 +41,7 @@ export default function App() {
   const [sandboxStream, setSandboxStream] = useState(false);
 
   const [chaosType, setChaosType] = useState<(typeof CHAOS_TYPES)[number]["id"]>("random");
-  const [chaosModel, setChaosModel] = useState<"sarvam-105b-conversations" | "sarvam-105b">("sarvam-105b-conversations");
+  const [chaosModel, setChaosModel] = useState<string>("sarvam-105b-conversations");
   const [chaosHint, setChaosHint] = useState("");
   const [generating, setGenerating] = useState(false);
 
@@ -72,6 +72,9 @@ export default function App() {
 
   useEffect(() => {
     refreshMeta();
+    api.getSettings().then((s) => {
+      if (s.sarvam_llm_model) setChaosModel(s.sarvam_llm_model);
+    }).catch(() => {});
     api.getLatestBurst().then((res) => {
       if (res.burst) setBurst(res.burst);
     }).catch(() => {});
@@ -402,11 +405,14 @@ export default function App() {
           </select>
           <select
             value={chaosModel}
-            onChange={(e) => setChaosModel(e.target.value as "sarvam-105b-conversations" | "sarvam-105b")}
+            onChange={(e) => setChaosModel(e.target.value)}
             className="rounded border border-arcade-border bg-arcade-card px-2 py-1 text-[11px] text-white"
           >
             <option value="sarvam-105b-conversations">sarvam-105b-conversations (fast)</option>
-            <option value="sarvam-105b">sarvam-105b (flagship)</option>
+            <option value="deepseekv4.1-flash-1214">DeepSeek V4.1 Flash 1214 (GA)</option>
+            <option value="deepseekv4.1-flash-1017-interactive">DeepSeek V4.1 Flash Interactive</option>
+            <option value="deepseekv4-pro">DeepSeek V4 Pro (beta)</option>
+            <option value="sarvam-105b">sarvam-105b (reasoning)</option>
           </select>
           <input
             value={chaosHint}
@@ -693,6 +699,9 @@ export default function App() {
               setBattlesByKey({});
               setDrift(null);
             }
+            api.getSettings().then((s) => {
+              if (s.sarvam_llm_model) setChaosModel(s.sarvam_llm_model);
+            }).catch(() => {});
             await refreshMeta();
             showToast(msg);
           }}

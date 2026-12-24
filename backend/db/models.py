@@ -51,7 +51,13 @@ class GeneratePromptRequest(BaseModel):
     chaos_tier: int | None = Field(default=None, ge=1, le=3)
     boss_name: str | None = Field(default=None, max_length=120)
     custom_hint: str = Field(default="", max_length=300)
-    model: Literal["sarvam-105b-conversations", "sarvam-105b"] = "sarvam-105b-conversations"
+    model: Literal[
+        "sarvam-105b-conversations",
+        "sarvam-105b",
+        "deepseekv4.1-flash-1214",
+        "deepseekv4.1-flash-1017-interactive",
+        "deepseekv4-pro",
+    ] | None = None
     temperature: float = Field(default=0.95, ge=0.0, le=2.0)
     max_chars: int = Field(default=420, ge=40, le=490)
 
@@ -72,6 +78,13 @@ class SettingsUpdateRequest(BaseModel):
     max_live_api_calls: int | None = Field(default=None, ge=1, le=100000)
     dry_run: bool | None = None
     sarvam_api_key: str | None = Field(default=None, max_length=256)
+    sarvam_llm_model: Literal[
+        "sarvam-105b-conversations",
+        "sarvam-105b",
+        "deepseekv4.1-flash-1214",
+        "deepseekv4.1-flash-1017-interactive",
+        "deepseekv4-pro",
+    ] | None = None
 
 
 class CacheResetRequest(BaseModel):

@@ -206,11 +206,13 @@ class SarvamLLMGenerator:
             ],
             "temperature": max(0.0, min(2.0, float(temperature))),
             "top_p": 0.95,
-            "max_tokens": 1200 if resolved_model == "sarvam-105b" else 260,
+            "max_tokens": 1200 if resolved_model == "sarvam-105b" else 300,
         }
         if resolved_model == "sarvam-105b":
             # Keep reasoning brief so message.content populates reliably on /v2
             payload["reasoning_effort"] = "low"
+        elif resolved_model.startswith("deepseek"):
+            payload["reasoning_effort"] = "none"
 
         cache_key = compute_cache_key(endpoint, resolved_model, payload, is_mock=is_mock)
 

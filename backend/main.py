@@ -727,6 +727,7 @@ async def get_app_settings() -> dict[str, Any]:
     return {
         "dry_run": settings.dry_run,
         "max_live_api_calls": settings.max_live_api_calls,
+        "sarvam_llm_model": settings.sarvam_llm_model,
         "live_calls_used": cache_stats["live_calls_used"],
         "cache_hits": cache_stats["cache_hits"],
         "cached_entries": cache_stats["cached_entries"],
@@ -745,6 +746,8 @@ async def update_app_settings(req: SettingsUpdateRequest) -> dict[str, Any]:
         updates["MAX_LIVE_API_CALLS"] = str(int(req.max_live_api_calls))
     if req.dry_run is not None:
         updates["DRY_RUN"] = "true" if req.dry_run else "false"
+    if req.sarvam_llm_model is not None:
+        updates["SARVAM_LLM_MODEL"] = req.sarvam_llm_model
     if req.sarvam_api_key is not None:
         clean_key = req.sarvam_api_key.strip().strip('"').strip("'")
         if clean_key:

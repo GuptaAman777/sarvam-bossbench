@@ -113,6 +113,35 @@ def test_lang_sweep_end_to_end_dry_run_and_cache(tmp_path: Path, monkeypatch: py
         assert b_clr.json()["deleted_audio_files"] == 2
         assert client.get("/api/battle/latest?boss_id=boss_1_codemix&case_id=b1_t1").json()["run"] is None
 
+        # Presets: apply banking_otp, expressive (tags stripped on baseline), then reset to order_default
+        p1 = client.post("/api/lang-sweep/preset", json={"preset_id": "banking_otp"})
+        assert p1.status_code == 200
+        assert p1.json()["active_preset"] == "banking_otp"
+        hi_p1 = {l["language_code"]: l for l in p1.json()["languages"]}["hi-IN"]
+        assert "004912" in hi_p1["active_text"]
+        assert hi_p1["active_invariants"] == ["14500", "18:30", "004912"]
+
+        p_expr = client.post("/api/lang-sweep/preset", json={"preset_id": "expressive"})
+        assert p_expr.status_code == 200
+        r_expr = client.post("/api/lang-sweep/run", json={"language_codes": ["en-IN"]})
+        assert r_expr.status_code == 200
+        en_res = {l["language_code"]: l for l in r_expr.json()["languages"]}["en-IN"]["result"]
+        assert "<whisper>" in en_res["beta"]["request_json"]["text"]
+        assert "<whisper>" not in en_res["baseline"]["request_json"]["text"]
+        assert "[LAUGH]" not in en_res["baseline"]["request_json"]["text"]
+
+        # AI generate prompts for ALL 11 (dry-run, custom hint + blank random)
+        g_custom = client.post("/api/lang-sweep/generate-prompts", json={"custom_hint": "cricket match"})
+        assert g_custom.status_code == 200
+        assert g_custom.json()["generated_count"] == 11
+        assert g_custom.json()["active_preset"] == "ai_custom"
+        assert "cricket match" in g_custom.json()["theme"]
+
+        g_rand = client.post("/api/lang-sweep/generate-prompts", json={"custom_hint": ""})
+        assert g_rand.status_code == 200
+        assert g_rand.json()["generated_count"] == 11
+        assert g_rand.json()["theme"]
+
         # Zero live calls used
         health = client.get("/api/health").json()
         assert health["live_calls_used"] == 0

@@ -21,7 +21,7 @@ interface Props {
   aiLabel?: string;
   battle: BattleRunResponse | null;
   onRunBattle: (forceRefresh?: boolean) => void;
-  onQuickGenerate?: () => void;
+  onQuickGenerate?: (customHint?: string) => void;
   onClearAudio?: () => Promise<void> | void;
   onVote: (vote: "beta" | "baseline" | "tie" | "both_fail") => void;
   onSaveComment: (comment: string) => Promise<void>;
@@ -79,6 +79,8 @@ export function ArenaSplitView({
   const [savingNote, setSavingNote] = useState(false);
   const [noteSaved, setNoteSaved] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [showAiBox, setShowAiBox] = useState(false);
+  const [aiHintDraft, setAiHintDraft] = useState("");
 
   useEffect(() => {
     setCommentDraft(battle?.user_comment || "");
@@ -458,12 +460,16 @@ export function ArenaSplitView({
             {onQuickGenerate && (
               <button
                 type="button"
-                onClick={onQuickGenerate}
+                onClick={() => setShowAiBox((v) => !v)}
                 disabled={generating || running}
-                title={`Generate a fresh random stress-test prompt using ${aiLabel}`}
-                className="arcade-btn inline-flex items-center gap-1.5 rounded-md border border-emerald-400/60 bg-emerald-500/15 px-3 py-1.5 font-mono text-xs font-bold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-50"
+                title={`Describe a custom prompt or leave blank to generate randomly using ${aiLabel}`}
+                className={`arcade-btn inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono text-xs font-bold disabled:opacity-50 ${
+                  showAiBox
+                    ? "border-emerald-400 bg-emerald-500/30 text-emerald-100"
+                    : "border-emerald-400/60 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                }`}
               >
-                <Dices className="h-3.5 w-3.5" />
+                <Dices className={`h-3.5 w-3.5 ${generating ? "animate-pulse" : ""}`} />
                 {generating ? "GEN..." : aiLabel}
               </button>
             )}
@@ -503,6 +509,50 @@ export function ArenaSplitView({
             </button>
           </div>
         </div>
+
+        {/* Inline AI Prompt Instruction Box (smooth accordion, leave blank for random) */}
+        {onQuickGenerate && (
+          <div className="accordion-panel" data-open={showAiBox ? "true" : "false"}>
+            <div className="accordion-inner">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const hint = aiHintDraft.trim();
+                  setShowAiBox(false);
+                  onQuickGenerate(hint);
+                }}
+                className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-emerald-400/50 bg-emerald-950/25 p-2 font-mono text-xs"
+              >
+                <Dices className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+                <input
+                  value={aiHintDraft}
+                  onChange={(e) => setAiHintDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setShowAiBox(false);
+                  }}
+                  placeholder="What kind of prompt do you want? (leave blank for random)..."
+                  className="min-w-[220px] flex-1 rounded border border-arcade-border bg-arcade-deep px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={generating || running}
+                  className="arcade-btn inline-flex items-center gap-1 rounded bg-emerald-400 px-3 py-1.5 text-[11px] font-bold text-slate-950 hover:bg-emerald-300 disabled:opacity-50"
+                >
+                  <Sparkles className="h-3 w-3" />
+                  {aiHintDraft.trim() ? "GENERATE" : "RANDOM"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAiBox(false)}
+                  className="rounded border border-arcade-border bg-arcade-deep px-2 py-1.5 text-[11px] text-slate-400 hover:text-white"
+                  title="Close"
+                >
+                  ✕
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
 
         <div className="relative">
           <textarea

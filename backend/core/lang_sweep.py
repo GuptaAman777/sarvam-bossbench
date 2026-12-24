@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import random
 import re
 import time
 from pathlib import Path
@@ -11,6 +12,7 @@ import httpx
 
 from backend.adapters.base import parse_json_safe, sanitize_headers
 from backend.analysis.scorer import pick_battle_winner
+from backend.analysis.text_eval import strip_tts_control_tags
 from backend.config import REPO_ROOT, Settings
 from backend.core.cache import BudgetExceededError, CacheAndLedger, compute_cache_key, utc_now_iso
 from backend.core.runner import BossBenchRunner
@@ -18,6 +20,77 @@ from backend.db.database import open_db
 from backend.export.report_generator import sanitize_secrets
 
 LANG_SWEEP_FIXTURES = REPO_ROOT / "backend" / "fixtures" / "lang_sweep.json"
+
+_RANDOM_SWEEP_THEMES = [
+    "Late train platform announcement with train number and delay minutes",
+    "Food delivery rider calling about a wrong spice level and refund amount",
+    "Excited cricket last-over commentary with score and runs needed",
+    "Doctor's clinic reminder with appointment time and token number",
+    "UPI payment failure troubleshooting during festival shopping sale",
+    "Weather alert warning about heavy rain and flight reschedule time",
+    "IT helpdesk call mentioning HTTP 502 error, Wi-Fi reset, and ticket ID",
+]
+
+LANG_SWEEP_PRESETS: dict[str, dict[str, Any]] = {
+    "order_default": {
+        "label": "Order + ₹1,250 (Default)",
+        "description": "Original 11-language order confirmation baseline",
+    },
+    "tech_codemix": {
+        "label": "Tech / Code-Mix (API · 404 · UPI)",
+        "description": "Native script blended with English tech terms & error code",
+        "invariants": ["404", "UPI"],
+        "texts": {
+            "hi-IN": "अरे भाई, production API पर HTTP 404 आ रहा है, UPI webhook अभी retry करो!",
+            "en-IN": "Hey, the production API is returning HTTP 404—please retry the UPI webhook now!",
+            "bn-IN": "দাদা, production API-তে HTTP 404 আসছে, দয়া করে UPI webhook টা আবার retry করো!",
+            "ta-IN": "மச்சான், production API-ல் HTTP 404 வருகிறது, UPI webhook-ஐ உடனே retry பண்ணு!",
+            "te-IN": "అన్నా, production API లో HTTP 404 వస్తోంది, దయచేసి UPI webhook ని retry చేయండి!",
+            "gu-IN": "ભાઈ, production API પર HTTP 404 આવે છે, જલ્દી UPI webhook retry કરો!",
+            "kn-IN": "ಗುರು, production API ನಲ್ಲಿ HTTP 404 ಬರುತ್ತಿದೆ, ದಯವಿಟ್ಟು UPI webhook retry ಮಾಡಿ!",
+            "ml-IN": "ചേട്ടാ, production API-ൽ HTTP 404 വരുന്നുണ്ട്, ദയവായി UPI webhook retry ചെയ്യൂ!",
+            "mr-IN": "अरे मित्रा, production API वर HTTP 404 येतोय, लगेच UPI webhook retry कर!",
+            "pa-IN": "ਵੀਰੇ, production API ਤੇ HTTP 404 ਆ ਰਿਹਾ ਹੈ, ਕਿਰਪਾ ਕਰਕੇ UPI webhook retry ਕਰੋ!",
+            "od-IN": "ଭାଇ, production API ରେ HTTP 404 ଆସୁଛି, ଦୟାକରି UPI webhook retry କର!",
+        },
+    },
+    "banking_otp": {
+        "label": "Banking / OTP / 24h Time",
+        "description": "High-precision ₹14,500, 18:30 time & leading-zero OTP 004912",
+        "invariants": ["14500", "18:30", "004912"],
+        "texts": {
+            "hi-IN": "₹14,500 का भुगतान 18:30 बजे तक करें। आपका गुप्त OTP 004912 है।",
+            "en-IN": "Please complete your payment of ₹14,500 by 18:30. Your secret OTP is 004912.",
+            "bn-IN": "18:30 টার মধ্যে ₹14,500 পেমেন্ট সম্পন্ন করুন। আপনার গোপন OTP হল 004912।",
+            "ta-IN": "18:30 மணிக்குள் ₹14,500 கட்டணத்தை செலுத்தவும். உங்கள் OTP எண் 004912.",
+            "te-IN": "18:30 గంటలలోపు ₹14,500 చెల్లించండి. మీ రహస్య OTP సంఖ్య 004912.",
+            "gu-IN": "18:30 વાગ્યા સુધીમાં ₹14,500 ચૂકવો. તમારો ગુપ્ત OTP 004912 છે.",
+            "kn-IN": "18:30 ರೊಳಗೆ ₹14,500 ಪಾವತಿಸಿ. ನಿಮ್ಮ ರಹಸ್ಯ OTP ಸಂಖ್ಯೆ 004912 ಆಗಿದೆ.",
+            "ml-IN": "18:30-ന് മുമ്പ് ₹14,500 അടയ്ക്കുക. നിങ്ങളുടെ രഹസ്യ OTP 004912 ആണ്.",
+            "mr-IN": "18:30 वाजेपर्यंत ₹14,500 चे पेमेंट पूर्ण करा. तुमचा गुप्त OTP 004912 आहे.",
+            "pa-IN": "18:30 ਵਜੇ ਤੱਕ ₹14,500 ਦੀ ਅਦਾਇਗੀ ਕਰੋ। ਤੁਹਾਡਾ ਗੁਪਤ OTP 004912 ਹੈ।",
+            "od-IN": "18:30 ସୁଦ୍ଧା ₹14,500 ପେମେଣ୍ଟ କରନ୍ତୁ। ଆପଣଙ୍କ ଗୋପନୀୟ OTP ହେଉଛି 004912।",
+        },
+    },
+    "expressive": {
+        "label": "Expressive Pro Tags",
+        "description": "Valid bulbul:v4-pro emotion/sound tags (stripped on baseline)",
+        "invariants": [],
+        "texts": {
+            "hi-IN": "<whisper>सुनो, एक राज़ बताऊँ?</whisper> <happy>हम जीत गए! [LAUGH] सच में!</happy>",
+            "en-IN": "<whisper>Listen, can I tell you a secret?</whisper> <happy>We actually won! [LAUGH]</happy>",
+            "bn-IN": "<whisper>শোনো, একটা গোপন কথা বলি?</whisper> <happy>আমরা জিতে গেছি! [LAUGH]</happy>",
+            "ta-IN": "<whisper>கேளுங்கள், ஒரு ரகசியம் சொல்லவா?</whisper> <happy>நாம் ஜெயித்துவிட்டோம்! [LAUGH]</happy>",
+            "te-IN": "<whisper>వినండి, ఒక రహస్యం చెప్పనా?</whisper> <happy>మనం గెలిచాము! [LAUGH]</happy>",
+            "gu-IN": "<whisper>સાંભળો, એક રહસ્ય કહું?</whisper> <happy>આપણે જીતી ગયા! [LAUGH]</happy>",
+            "kn-IN": "<whisper>ಕೇಳಿ, ಒಂದು ರಹಸ್ಯ ಹೇಳಲಾ?</whisper> <happy>ನಾವು ಗೆದ್ದಿದ್ದೇವೆ! [LAUGH]</happy>",
+            "ml-IN": "<whisper>കേൾക്കൂ, ഒരു രഹസ്യം പറയട്ടെ?</whisper> <happy>നമ്മൾ ജയിച്ചു! [LAUGH]</happy>",
+            "mr-IN": "<whisper>ऐक, एक गुपित सांगू का?</whisper> <happy>आपण जिंकलो! [LAUGH]</happy>",
+            "pa-IN": "<whisper>ਸੁਣੋ, ਇੱਕ ਰਾਜ਼ ਦੱਸਾਂ?</whisper> <happy>ਅਸੀਂ ਜਿੱਤ ਗਏ! [LAUGH]</happy>",
+            "od-IN": "<whisper>ଶୁଣନ୍ତୁ, ଗୋଟିଏ ରହସ୍ୟ କହିବି?</whisper> <happy>ଆମେ ଜିତିଗଲୁ! [LAUGH]</happy>",
+        },
+    },
+}
 
 
 def load_lang_sweep_fixtures() -> list[dict[str, Any]]:
@@ -37,19 +110,33 @@ async def get_lang_sweep_state(settings: Settings) -> dict[str, Any]:
     conn = await open_db(settings.db_path)
     try:
         rows = await (await conn.execute("SELECT * FROM lang_sweep_runs")).fetchall()
+        prompt_rows = await (await conn.execute("SELECT * FROM lang_sweep_prompts")).fetchall()
     finally:
         await conn.close()
 
     saved_by_code = {r["language_code"]: dict(r) for r in rows}
+    prompts_by_code = {r["language_code"]: dict(r) for r in prompt_rows}
+    active_preset_ids = {p["preset_id"] for p in prompts_by_code.values()}
+    if not active_preset_ids:
+        active_preset = "order_default"
+    elif len(active_preset_ids) == 1:
+        active_preset = next(iter(active_preset_ids))
+    else:
+        active_preset = "custom"
+
     items: list[dict[str, Any]] = []
     for fx in fixtures:
         code = fx["language_code"]
         row = saved_by_code.get(code)
+        p_row = prompts_by_code.get(code)
+        active_text = p_row["text"] if p_row else fx["text"]
+        active_invariants = (
+            json.loads(p_row["invariants_json"]) if p_row else list(fx.get("invariants") or [])
+        )
         result_obj: dict[str, Any] | None = None
         if row:
             beta_m = _sanitize_missing_audio(json.loads(row["beta_metrics_json"]))
             base_m = _sanitize_missing_audio(json.loads(row["baseline_metrics_json"]))
-            # If cached audio was wiped, hide audio_url cleanly while preserving telemetry/comment
             result_obj = {
                 "language_code": code,
                 "label": row["label"],
@@ -61,14 +148,219 @@ async def get_lang_sweep_state(settings: Settings) -> dict[str, Any]:
                 "created_at": row["created_at"],
                 "audio_available": bool(beta_m.get("audio_url") and base_m.get("audio_url")),
             }
-        items.append({**fx, "result": result_obj})
+        items.append(
+            {
+                **fx,
+                "active_text": active_text,
+                "active_invariants": active_invariants,
+                "active_preset": p_row["preset_id"] if p_row else "order_default",
+                "result": result_obj,
+            }
+        )
 
+    presets_meta = [
+        {"id": pid, "label": p["label"], "description": p["description"]}
+        for pid, p in LANG_SWEEP_PRESETS.items()
+    ]
     return {
         "beta_model": settings.sarvam_beta_tts_model,
         "baseline_model": settings.sarvam_baseline_tts_model,
         "stt_model": settings.sarvam_stt_model,
         "dry_run": settings.dry_run,
+        "active_preset": active_preset,
+        "presets": presets_meta,
         "languages": items,
+    }
+
+
+async def apply_lang_sweep_preset(settings: Settings, preset_id: str) -> dict[str, Any]:
+    if preset_id not in LANG_SWEEP_PRESETS:
+        raise ValueError(f"Unknown preset '{preset_id}'. Valid: {list(LANG_SWEEP_PRESETS)}")
+
+    conn = await open_db(settings.db_path)
+    try:
+        if preset_id == "order_default":
+            await conn.execute("DELETE FROM lang_sweep_prompts")
+        else:
+            preset = LANG_SWEEP_PRESETS[preset_id]
+            invs = json.dumps(preset.get("invariants") or [], ensure_ascii=False)
+            now = utc_now_iso()
+            for code, txt in preset["texts"].items():
+                await conn.execute(
+                    """
+                    INSERT OR REPLACE INTO lang_sweep_prompts
+                        (language_code, preset_id, text, invariants_json, updated_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (code, preset_id, txt, invs, now),
+                )
+        await conn.commit()
+    finally:
+        await conn.close()
+    return await get_lang_sweep_state(settings)
+
+
+def _extract_numeric_invariants(text: str) -> list[str]:
+    clean = strip_tts_control_tags(text)
+    found = re.findall(r"\b\d[\d:,.]*\d|\b\d{2,}\b", clean)
+    out: list[str] = []
+    for tok in found:
+        norm = tok.replace(",", "").rstrip(".")
+        if norm and norm not in out:
+            out.append(norm)
+    return out[:6]
+
+
+async def generate_lang_sweep_prompts(
+    settings: Settings,
+    *,
+    custom_hint: str = "",
+    model: str | None = None,
+) -> dict[str, Any]:
+    """Generate native-script TTS test prompts for ALL 11 languages in ONE LLM call."""
+    fixtures = load_lang_sweep_fixtures()
+    codes = [fx["language_code"] for fx in fixtures]
+    hint = (custom_hint or "").strip()
+    theme = hint if hint else random.choice(_RANDOM_SWEEP_THEMES)
+
+    chosen_model = (model or settings.sarvam_llm_model or "sarvam-105b-conversations").strip()
+    if chosen_model == "sarvam-105b":
+        chosen_model = "sarvam-105b-conversations"
+
+    if settings.dry_run:
+        now = utc_now_iso()
+        conn = await open_db(settings.db_path)
+        try:
+            for fx in fixtures:
+                code = fx["language_code"]
+                txt = f"[{theme[:42]}] {fx['text']}"
+                if len(txt) > 480:
+                    txt = txt[:480]
+                invs = _extract_numeric_invariants(txt)
+                await conn.execute(
+                    """
+                    INSERT OR REPLACE INTO lang_sweep_prompts
+                        (language_code, preset_id, text, invariants_json, updated_at)
+                    VALUES (?, 'ai_custom', ?, ?, ?)
+                    """,
+                    (code, txt, json.dumps(invs, ensure_ascii=False), now),
+                )
+            await conn.commit()
+        finally:
+            await conn.close()
+        state = await get_lang_sweep_state(settings)
+        return {
+            **state,
+            "model": f"{chosen_model} (dry-run)",
+            "theme": theme,
+            "latency_ms": 0.0,
+            "generated_count": len(fixtures),
+            "dry_run": True,
+        }
+
+    cache = CacheAndLedger(
+        db_path=settings.db_path,
+        audio_dir=settings.audio_path,
+        max_live_api_calls=settings.max_live_api_calls,
+    )
+    await cache.assert_budget_available()
+
+    lang_list = ", ".join(f"{fx['language_code']} ({fx['name']})" for fx in fixtures)
+    system_msg = (
+        "You generate short TTS QA test prompts for Sarvam Bulbul across all 11 Indian languages.\n"
+        f"Languages: {lang_list}.\n"
+        "Rules:\n"
+        "- Write each prompt in the target language's NATIVE script (Romanized English only for en-IN; natural English tech words allowed if relevant).\n"
+        "- Keep each prompt 1 concise sentence (under 140 characters).\n"
+        "- Do NOT use SSML/XML tags (<speak>, <break>, <lang>). If tags fit the theme, ONLY use valid bulbul:v4-pro tags: "
+        "<happy>, <sad>, <angry>, <fear>, <confused>, <whisper>, <shout>, [LAUGH], [CRY], [SIGH], [COUGH].\n"
+        "- Return ONLY a valid JSON object mapping each exact BCP-47 code to its prompt string."
+    )
+    user_msg = f"Theme / instruction: {theme}\nReturn JSON with all 11 keys: {json.dumps(codes)}"
+
+    payload: dict[str, Any] = {
+        "model": chosen_model,
+        "messages": [
+            {"role": "system", "content": system_msg},
+            {"role": "user", "content": user_msg},
+        ],
+        "temperature": 0.85,
+        "max_tokens": 1600,
+    }
+    if chosen_model.startswith("deepseek"):
+        payload["reasoning_effort"] = "none"
+
+    endpoint = "/v2/chat/completions"
+    url = f"{settings.sarvam_base_url.rstrip('/')}{endpoint}"
+    headers = {
+        "api-subscription-key": settings.sarvam_api_key,
+        "Content-Type": "application/json",
+    }
+
+    t0 = time.perf_counter()
+    async with httpx.AsyncClient(timeout=60.0) as client:
+        resp = await client.post(url, headers=headers, json=payload)
+    total_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+    parsed = parse_json_safe(resp.content)
+
+    ck = compute_cache_key(endpoint, chosen_model, {"sweep_gen_ts": round(time.time(), 1), **payload}, is_mock=False)
+    await cache.store(
+        cache_key=ck,
+        product="llm",
+        model=chosen_model,
+        endpoint=endpoint,
+        request_json=payload,
+        response_status=resp.status_code,
+        response_headers=sanitize_headers(dict(resp.headers)),
+        response_meta={"request_id": parsed.get("id") or resp.headers.get("x-request-id"), "usage": parsed.get("usage")},
+        ttfa_ms=total_ms,
+        total_latency_ms=total_ms,
+        is_mock=False,
+        persist_cache=False,
+    )
+
+    if resp.status_code >= 400:
+        raise RuntimeError(f"Sarvam AI HTTP {resp.status_code}: {parsed.get('error') or parsed}")
+
+    choices = parsed.get("choices") or []
+    content = str(((choices[0].get("message") or {}).get("content") or "")) if choices else ""
+    mapping = _extract_json_object(content)
+    if not mapping:
+        raise RuntimeError("AI returned invalid JSON for 11-language prompt generation. Try again.")
+
+    now = utc_now_iso()
+    generated_count = 0
+    conn = await open_db(settings.db_path)
+    try:
+        for code in codes:
+            raw_val = mapping.get(code)
+            if not raw_val or not isinstance(raw_val, str):
+                continue
+            cleaned = re.sub(r"\s+", " ", raw_val).strip()[:480]
+            if not cleaned:
+                continue
+            invs = _extract_numeric_invariants(cleaned)
+            await conn.execute(
+                """
+                INSERT OR REPLACE INTO lang_sweep_prompts
+                    (language_code, preset_id, text, invariants_json, updated_at)
+                VALUES (?, 'ai_custom', ?, ?, ?)
+                """,
+                (code, cleaned, json.dumps(invs, ensure_ascii=False), now),
+            )
+            generated_count += 1
+        await conn.commit()
+    finally:
+        await conn.close()
+
+    state = await get_lang_sweep_state(settings)
+    return {
+        **state,
+        "model": chosen_model,
+        "theme": theme,
+        "latency_ms": total_ms,
+        "generated_count": generated_count,
+        "dry_run": False,
     }
 
 
@@ -76,6 +368,7 @@ async def run_lang_sweep(
     settings: Settings,
     *,
     language_codes: list[str] | None = None,
+    custom_texts: dict[str, str] | None = None,
     force_refresh: bool = False,
 ) -> dict[str, Any]:
     """Run 11-language comparison sequentially (max 2 in-flight TTS calls) to avoid 429s."""
@@ -85,14 +378,36 @@ async def run_lang_sweep(
     if not targets:
         raise ValueError("No valid language_code selected.")
 
+    conn = await open_db(settings.db_path)
+    try:
+        p_rows = await (await conn.execute("SELECT * FROM lang_sweep_prompts")).fetchall()
+    finally:
+        await conn.close()
+    prompts_by_code = {r["language_code"]: dict(r) for r in p_rows}
+
     runner = BossBenchRunner(settings)
     errors: list[dict[str, str]] = []
     completed: list[str] = []
 
     for fx in targets:
         code = fx["language_code"]
-        text = fx["text"]
-        invariants = fx.get("invariants") or []
+        override_txt = (custom_texts or {}).get(code)
+        p_row = prompts_by_code.get(code)
+        if override_txt and override_txt.strip():
+            text = override_txt.strip()
+            invariants = _extract_numeric_invariants(text)
+        elif p_row:
+            text = str(p_row["text"])
+            invariants = json.loads(p_row["invariants_json"])
+        else:
+            text = fx["text"]
+            invariants = fx.get("invariants") or []
+
+        base_text = (
+            strip_tts_control_tags(text)
+            if settings.sarvam_baseline_tts_model != "bulbul:v4-pro"
+            else text
+        )
         beta_speaker = fx["beta_speaker"]
         base_speaker = (
             fx["baseline_speaker"]
@@ -105,7 +420,7 @@ async def run_lang_sweep(
                 runner._evaluate_side(
                     side="baseline",
                     model=settings.sarvam_baseline_tts_model,
-                    text_sent=text,
+                    text_sent=base_text,
                     reference_text=text,
                     language_code=code,
                     speaker=base_speaker,

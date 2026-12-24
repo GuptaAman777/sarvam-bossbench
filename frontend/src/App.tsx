@@ -55,6 +55,8 @@ export default function App() {
   const [sweepRunningAll, setSweepRunningAll] = useState(false);
   const [sweepAiDrafting, setSweepAiDrafting] = useState<string | null>(null);
   const [sweepClearing, setSweepClearing] = useState<string | null>(null);
+  const [sweepGeneratingPrompts, setSweepGeneratingPrompts] = useState(false);
+  const [sweepApplyingPreset, setSweepApplyingPreset] = useState(false);
   const [clearingBattleAudio, setClearingBattleAudio] = useState(false);
 
   const [running, setRunning] = useState(false);
@@ -174,7 +176,11 @@ export default function App() {
     }
   };
 
-  const handleGeneratePrompt = async (autoRun = false, overrideType?: (typeof CHAOS_TYPES)[number]["id"]) => {
+  const handleGeneratePrompt = async (
+    autoRun = false,
+    overrideType?: (typeof CHAOS_TYPES)[number]["id"],
+    overrideHint?: string
+  ) => {
     setError(null);
     setGenerating(true);
     try {
@@ -194,7 +200,7 @@ export default function App() {
         language_code: activeView === "sandbox" ? sandboxLang : currentCase?.language_code || "hi-IN",
         chaos_tier: activeView === "sandbox" ? undefined : activeTier,
         boss_name: activeView === "sandbox" ? "Custom Sandbox" : `${currentBoss?.name ?? activeView} (${currentCase?.label ?? ""})`,
-        custom_hint: activeView === "sandbox" ? chaosHint : "",
+        custom_hint: overrideHint !== undefined ? overrideHint : activeView === "sandbox" ? chaosHint : "",
         model: chaosModel,
         max_chars: 320,
       });
@@ -381,6 +387,37 @@ export default function App() {
       setError(e instanceof Error ? e.message : `AI error drafting failed for ${languageCode}`);
     } finally {
       setSweepAiDrafting(null);
+    }
+  };
+
+  const handleSelectLangPreset = async (presetId: string) => {
+    setSweepApplyingPreset(true);
+    setError(null);
+    try {
+      const res = await api.applyLangSweepPreset(presetId);
+      setLangSweep(res);
+      showToast(`Applied preset "${presetId}" across all 11 languages. Click RUN or RUN ALL 11 to test.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to apply preset");
+    } finally {
+      setSweepApplyingPreset(false);
+    }
+  };
+
+  const handleGenerateLangPrompts = async (customHint: string) => {
+    setSweepGeneratingPrompts(true);
+    setError(null);
+    try {
+      const res = await api.generateLangSweepPrompts({ custom_hint: customHint, model: chaosModel });
+      setLangSweep(res);
+      await refreshMeta();
+      showToast(
+        `Generated ${res.generated_count ?? 11} prompts (${res.model ?? chaosModel} · ${res.latency_ms ?? 0}ms) — theme: "${res.theme ?? "random"}"`
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to generate 11-language prompts");
+    } finally {
+      setSweepGeneratingPrompts(false);
     }
   };
 
@@ -669,11 +706,16 @@ export default function App() {
               runningAll={sweepRunningAll}
               aiDraftingCode={sweepAiDrafting}
               clearingCode={sweepClearing}
+              generatingPrompts={sweepGeneratingPrompts}
+              applyingPreset={sweepApplyingPreset}
+              aiLabel={aiBtnLabel}
               onRunAll={() => handleRunLangSweep()}
               onRunOne={(code) => handleRunLangSweep(code)}
               onSaveComment={handleSaveLangComment}
               onClearAudio={handleClearLangAudio}
               onAiLogError={handleAiLogLangError}
+              onSelectPreset={handleSelectLangPreset}
+              onGeneratePrompts={handleGenerateLangPrompts}
             />
           ) : activeView === "boss_4_drift" ? (
             <DriftLoopChart
@@ -788,7 +830,7 @@ export default function App() {
                 aiLabel={aiBtnLabel}
                 battle={activeBattle}
                 onRunBattle={handleRunBattle}
-                onQuickGenerate={() => handleGeneratePrompt(false)}
+                onQuickGenerate={(hint) => handleGeneratePrompt(false, undefined, hint)}
                 onClearAudio={handleClearBattleAudio}
                 onVote={handleVote}
                 onSaveComment={handleSaveBattleComment}

@@ -323,6 +323,12 @@ export interface LangSweepResult {
   audio_available: boolean;
 }
 
+export interface LangSweepPreset {
+  id: string;
+  label: string;
+  description: string;
+}
+
 export interface LangSweepItem {
   language_code: string;
   name: string;
@@ -331,6 +337,9 @@ export interface LangSweepItem {
   baseline_speaker: string;
   text: string;
   invariants: string[];
+  active_text?: string;
+  active_invariants?: string[];
+  active_preset?: string;
   result: LangSweepResult | null;
 }
 
@@ -339,7 +348,13 @@ export interface LangSweepResponse {
   baseline_model: string;
   stt_model: string;
   dry_run: boolean;
+  active_preset?: string;
+  presets?: LangSweepPreset[];
   languages: LangSweepItem[];
   completed?: string[];
   errors?: Array<{ language_code: string; error: string }>;
+  model?: string;
+  theme?: string;
+  latency_ms?: number;
+  generated_count?: number;
 }

@@ -93,6 +93,14 @@ CREATE TABLE IF NOT EXISTS lang_sweep_runs (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS lang_sweep_prompts (
+    language_code TEXT PRIMARY KEY,
+    preset_id TEXT NOT NULL DEFAULT 'custom',
+    text TEXT NOT NULL,
+    invariants_json TEXT NOT NULL DEFAULT '[]',
+    updated_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS bug_tickets (
     id TEXT PRIMARY KEY,
     battle_run_id TEXT,

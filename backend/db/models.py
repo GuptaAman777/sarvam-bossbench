@@ -93,7 +93,17 @@ class CacheResetRequest(BaseModel):
 
 class LangSweepRunRequest(BaseModel):
     language_codes: list[str] | None = None
+    custom_texts: dict[str, str] | None = None
     force_refresh: bool = False
+
+
+class LangSweepPresetRequest(BaseModel):
+    preset_id: str = "order_default"
+
+
+class LangSweepGenerateRequest(BaseModel):
+    custom_hint: str = ""
+    model: str | None = None
 
 
 class DriftRunRequest(BaseModel):

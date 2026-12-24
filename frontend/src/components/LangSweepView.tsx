@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, ChevronDown, Globe, MessageSquare, Play, Save, Sparkles, Trash2 } from "lucide-react";
+import { AlertTriangle, ChevronDown, Dices, Globe, MessageSquare, Play, Save, Sparkles, Trash2 } from "lucide-react";
 import type { LangSweepItem, LangSweepResponse, LangSweepResult } from "../types";
 import { LoadingWave } from "./LoadingWave";
 import { WaveformPlayer } from "./WaveformPlayer";
@@ -10,11 +10,16 @@ interface Props {
   runningAll: boolean;
   aiDraftingCode?: string | null;
   clearingCode?: string | null;
+  generatingPrompts?: boolean;
+  applyingPreset?: boolean;
+  aiLabel?: string;
   onRunAll: () => void;
   onRunOne: (languageCode: string) => void;
   onSaveComment: (languageCode: string, comment: string) => Promise<void>;
   onClearAudio?: (languageCode: string) => Promise<void>;
   onAiLogError?: (languageCode: string) => Promise<void>;
+  onSelectPreset?: (presetId: string) => Promise<void>;
+  onGeneratePrompts?: (customHint: string) => Promise<void>;
 }
 
 function hasSweepError(r: LangSweepResult): boolean {
@@ -44,17 +49,24 @@ export function LangSweepView({
   runningAll,
   aiDraftingCode = null,
   clearingCode = null,
+  generatingPrompts = false,
+  applyingPreset = false,
+  aiLabel = "AI: sarvam-105b-conversations",
   onRunAll,
   onRunOne,
   onSaveComment,
   onClearAudio,
   onAiLogError,
+  onSelectPreset,
+  onGeneratePrompts,
 }: Props) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [savingCode, setSavingCode] = useState<string | null>(null);
   const [savedCode, setSavedCode] = useState<string | null>(null);
   const [confirmClearCode, setConfirmClearCode] = useState<string | null>(null);
+  const [showAiBox, setShowAiBox] = useState(false);
+  const [aiHintDraft, setAiHintDraft] = useState("");
 
   const items = data?.languages ?? [];
   const tested = items.filter((l) => l.result !== null);
@@ -111,18 +123,101 @@ export function LangSweepView({
             </p>
           </div>
 
-          <button
-            type="button"
-            disabled={runningCode !== null || runningAll}
-            onClick={onRunAll}
-            className="arcade-btn inline-flex items-center gap-1.5 rounded-md bg-arcade-orange px-4 py-2 font-mono text-xs font-bold text-slate-950 hover:bg-orange-400 disabled:opacity-50 arcade-glow-orange"
-          >
-            <Play className={`h-3.5 w-3.5 fill-current ${runningAll ? "animate-pulse" : ""}`} />
-            {runningAll
-              ? `SWEEPING ${runningCode || "..."} (${tested.length}/${items.length || 11})`
-              : `RUN ALL 11 (${tested.length}/${items.length || 11} DONE)`}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onSelectPreset && data?.presets && data.presets.length > 0 && (
+              <select
+                value={data.active_preset && data.active_preset !== "ai_custom" && data.active_preset !== "custom" ? data.active_preset : ""}
+                disabled={applyingPreset || generatingPrompts || runningAll || runningCode !== null}
+                onChange={(e) => {
+                  if (e.target.value) onSelectPreset(e.target.value);
+                }}
+                className="rounded-md border border-arcade-border bg-arcade-deep px-2.5 py-2 font-mono text-[11px] text-white focus:border-arcade-cyan focus:outline-none disabled:opacity-50"
+                title="Select a built-in 11-language prompt preset"
+              >
+                {(data.active_preset === "ai_custom" || data.active_preset === "custom") && (
+                  <option value="">✨ Active: AI Custom</option>
+                )}
+                {data.presets.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {onGeneratePrompts && (
+              <button
+                type="button"
+                disabled={generatingPrompts || applyingPreset || runningAll || runningCode !== null}
+                onClick={() => setShowAiBox((v) => !v)}
+                className={`arcade-btn inline-flex items-center gap-1.5 rounded-md border px-3 py-2 font-mono text-xs font-bold disabled:opacity-50 ${
+                  showAiBox
+                    ? "border-emerald-400 bg-emerald-500/30 text-emerald-100"
+                    : "border-emerald-400/60 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                }`}
+              >
+                <Dices className={`h-3.5 w-3.5 ${generatingPrompts ? "animate-pulse" : ""}`} />
+                {generatingPrompts ? "GEN 11..." : aiLabel}
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={runningCode !== null || runningAll || generatingPrompts}
+              onClick={onRunAll}
+              className="arcade-btn inline-flex items-center gap-1.5 rounded-md bg-arcade-orange px-4 py-2 font-mono text-xs font-bold text-slate-950 hover:bg-orange-400 disabled:opacity-50 arcade-glow-orange"
+            >
+              <Play className={`h-3.5 w-3.5 fill-current ${runningAll ? "animate-pulse" : ""}`} />
+              {runningAll
+                ? `SWEEPING ${runningCode || "..."} (${tested.length}/${items.length || 11})`
+                : `RUN ALL 11 (${tested.length}/${items.length || 11} DONE)`}
+            </button>
+          </div>
         </div>
+
+        {/* Inline AI Prompt Instruction Box for ALL 11 languages */}
+        {onGeneratePrompts && (
+          <div className="accordion-panel" data-open={showAiBox ? "true" : "false"}>
+            <div className="accordion-inner">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const hint = aiHintDraft.trim();
+                  setShowAiBox(false);
+                  await onGeneratePrompts(hint);
+                }}
+                className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-emerald-400/50 bg-emerald-950/25 p-2 font-mono text-xs"
+              >
+                <Dices className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+                <input
+                  value={aiHintDraft}
+                  onChange={(e) => setAiHintDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setShowAiBox(false);
+                  }}
+                  placeholder="Describe prompt for all 11 languages (leave blank for random)..."
+                  className="min-w-[240px] flex-1 rounded border border-arcade-border bg-arcade-deep px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={generatingPrompts}
+                  className="arcade-btn inline-flex items-center gap-1 rounded bg-emerald-400 px-3 py-1.5 text-[11px] font-bold text-slate-950 hover:bg-emerald-300 disabled:opacity-50"
+                >
+                  <Sparkles className="h-3 w-3" />
+                  {aiHintDraft.trim() ? "GENERATE ALL 11" : "RANDOM ALL 11"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAiBox(false)}
+                  className="rounded border border-arcade-border bg-arcade-deep px-2 py-1.5 text-[11px] text-slate-400 hover:text-white"
+                  title="Close"
+                >
+                  ✕
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
 
         {/* Live Animated Sweep Progress Bar */}
         <div className="mt-3 h-2 w-full overflow-hidden rounded-full border border-arcade-border bg-slate-950">
@@ -319,8 +414,18 @@ export function LangSweepView({
                   <div className="accordion-inner">
                     <div className="border-t border-arcade-border bg-arcade-deep/60 p-3.5">
                   <div className="mb-3 rounded border border-arcade-border bg-arcade-bg px-3 py-2 font-mono text-xs text-slate-200">
-                    <span className="mr-2 text-[10px] text-slate-400">INPUT ({item.language_code}):</span>
-                    {r.input_text}
+                    <div>
+                      <span className="mr-2 text-[10px] text-slate-400">LAST RUN ({item.language_code}):</span>
+                      {r.input_text}
+                    </div>
+                    {item.active_text && item.active_text !== r.input_text && (
+                      <div className="mt-1.5 border-t border-arcade-border/60 pt-1.5 text-emerald-200">
+                        <span className="mr-2 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">
+                          NEXT RUN ({item.active_preset === "ai_custom" ? "AI CUSTOM" : item.active_preset || "PRESET"})
+                        </span>
+                        {item.active_text}
+                      </div>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

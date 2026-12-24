@@ -179,8 +179,18 @@ export const api = {
       message: string;
     }>("/api/cache/reset", { method: "POST", body: JSON.stringify({ scope }) }),
   getLangSweep: () => req<LangSweepResponse>("/api/lang-sweep"),
-  runLangSweep: (body?: { language_codes?: string[]; force_refresh?: boolean }) =>
+  runLangSweep: (body?: { language_codes?: string[]; custom_texts?: Record<string, string>; force_refresh?: boolean }) =>
     req<LangSweepResponse>("/api/lang-sweep/run", {
+      method: "POST",
+      body: JSON.stringify(body ?? {}),
+    }),
+  applyLangSweepPreset: (presetId: string) =>
+    req<LangSweepResponse>("/api/lang-sweep/preset", {
+      method: "POST",
+      body: JSON.stringify({ preset_id: presetId }),
+    }),
+  generateLangSweepPrompts: (body?: { custom_hint?: string; model?: string }) =>
+    req<LangSweepResponse>("/api/lang-sweep/generate-prompts", {
       method: "POST",
       body: JSON.stringify(body ?? {}),
     }),

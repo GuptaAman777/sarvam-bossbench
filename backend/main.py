@@ -17,7 +17,9 @@ from backend.config import REPO_ROOT, get_settings
 from backend.core.cache import BudgetExceededError, utc_now_iso
 from backend.core.lang_sweep import (
     ai_draft_lang_sweep_bug,
+    apply_lang_sweep_preset,
     clear_lang_sweep_audio,
+    generate_lang_sweep_prompts,
     get_lang_sweep_state,
     run_lang_sweep,
     save_lang_sweep_comment,
@@ -36,6 +38,8 @@ from backend.db.models import (
     ExportFeedbackRequest,
     GeneratePromptRequest,
     HealthResponse,
+    LangSweepGenerateRequest,
+    LangSweepPresetRequest,
     LangSweepRunRequest,
     SettingsUpdateRequest,
     VoteRequest,
@@ -899,10 +903,32 @@ async def api_run_lang_sweep(req: LangSweepRunRequest | None = None) -> dict[str
         return await run_lang_sweep(
             get_settings(),
             language_codes=body.language_codes,
+            custom_texts=body.custom_texts,
             force_refresh=body.force_refresh,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/lang-sweep/preset")
+async def api_lang_sweep_preset(req: LangSweepPresetRequest) -> dict[str, Any]:
+    try:
+        return await apply_lang_sweep_preset(get_settings(), req.preset_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/lang-sweep/generate-prompts")
+async def api_lang_sweep_generate_prompts(req: LangSweepGenerateRequest | None = None) -> dict[str, Any]:
+    body = req or LangSweepGenerateRequest()
+    try:
+        return await generate_lang_sweep_prompts(
+            get_settings(),
+            custom_hint=body.custom_hint,
+            model=body.model,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 @app.post("/api/lang-sweep/{language_code}/comment")

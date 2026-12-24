@@ -801,7 +801,25 @@ async def get_app_settings() -> dict[str, Any]:
         )
     finally:
         await conn.close()
-    audio_files = len(list(settings.audio_path.glob("*"))) if settings.audio_path.is_dir() else 0
+    audio_files_list = [p for p in settings.audio_path.iterdir() if p.is_file()] if settings.audio_path.is_dir() else []
+    audio_files = len(audio_files_list)
+    audio_size_bytes = sum(p.stat().st_size for p in audio_files_list)
+
+    db_size_bytes = 0
+    for suffix in ("", "-wal", "-shm"):
+        p = Path(f"{settings.db_path}{suffix}")
+        if p.is_file():
+            db_size_bytes += p.stat().st_size
+
+    data_dir = settings.db_path.parent
+    other_data_bytes = 0
+    if data_dir.is_dir():
+        db_names = {f"{settings.db_path.name}{s}" for s in ("", "-wal", "-shm")}
+        for p in data_dir.iterdir():
+            if p.is_file() and p.name not in db_names:
+                other_data_bytes += p.stat().st_size
+
+    total_data_bytes = audio_size_bytes + db_size_bytes + other_data_bytes
     key = (settings.sarvam_api_key or "").strip()
     is_real_key = bool(key and key != "your_key_here")
     return {
@@ -813,6 +831,12 @@ async def get_app_settings() -> dict[str, Any]:
         "cached_entries": cache_stats["cached_entries"],
         "cached_tts_entries": tts_cnt,
         "cached_audio_files": audio_files,
+        "storage": {
+            "audio_bytes": audio_size_bytes,
+            "db_bytes": db_size_bytes,
+            "other_bytes": other_data_bytes,
+            "total_bytes": total_data_bytes,
+        },
         "has_api_key": is_real_key,
         "api_key_masked": f"••••{key[-4:]}" if is_real_key and len(key) >= 4 else ("••••" if is_real_key else ""),
         "env_storage_note": "Stored locally in .env (chmod 600, gitignored) — never exposed to exports, logs, or Git.",

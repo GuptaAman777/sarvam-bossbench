@@ -7,6 +7,13 @@ interface Props {
   onChanged: (msg: string, clearedCacheScope?: "voices" | "all") => Promise<void>;
 }
 
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
 export function SettingsModal({ onClose, onChanged }: Props) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -26,6 +33,7 @@ export function SettingsModal({ onClose, onChanged }: Props) {
   const [cachedTts, setCachedTts] = useState(0);
   const [cachedAudioFiles, setCachedAudioFiles] = useState(0);
   const [cachedAll, setCachedAll] = useState(0);
+  const [storage, setStorage] = useState<{ audio_bytes: number; db_bytes: number; other_bytes: number; total_bytes: number } | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -40,6 +48,7 @@ export function SettingsModal({ onClose, onChanged }: Props) {
       setCachedTts(s.cached_tts_entries);
       setCachedAudioFiles(s.cached_audio_files);
       setCachedAll(s.cached_entries);
+      setStorage(s.storage ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load settings");
     } finally {
@@ -250,6 +259,27 @@ export function SettingsModal({ onClose, onChanged }: Props) {
                   {cachedTts} voice clips · {cachedAudioFiles} files · {cachedAll} total entries
                 </span>
               </div>
+
+              {storage && (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div className="rounded border border-arcade-border bg-arcade-card px-2.5 py-1.5">
+                    <div className="text-[9px] text-slate-400">AUDIO (.WAV)</div>
+                    <div className="text-xs font-bold text-arcade-orange">{formatBytes(storage.audio_bytes)}</div>
+                  </div>
+                  <div className="rounded border border-arcade-border bg-arcade-card px-2.5 py-1.5">
+                    <div className="text-[9px] text-slate-400">SQLITE DB</div>
+                    <div className="text-xs font-bold text-arcade-cyan">{formatBytes(storage.db_bytes)}</div>
+                  </div>
+                  <div className="rounded border border-arcade-border bg-arcade-card px-2.5 py-1.5">
+                    <div className="text-[9px] text-slate-400">EXPORTS / JSON</div>
+                    <div className="text-xs font-bold text-slate-200">{formatBytes(storage.other_bytes)}</div>
+                  </div>
+                  <div className="rounded border border-emerald-500/40 bg-emerald-950/20 px-2.5 py-1.5">
+                    <div className="text-[9px] text-emerald-300">TOTAL DATA</div>
+                    <div className="text-xs font-bold text-emerald-200">{formatBytes(storage.total_bytes)}</div>
+                  </div>
+                </div>
+              )}
 
               <p className="text-[11px] text-slate-400">
                 Deletes cached audio so pressing <strong>RUN BATTLE</strong> regenerates fresh voices from Sarvam. Your <strong>votes, listening notes, and bug tickets are preserved</strong>.

@@ -148,6 +148,12 @@ export const api = {
       cached_entries: number;
       cached_tts_entries: number;
       cached_audio_files: number;
+      storage?: {
+        audio_bytes: number;
+        db_bytes: number;
+        other_bytes: number;
+        total_bytes: number;
+      };
       has_api_key: boolean;
       api_key_masked: string;
       env_storage_note: string;
@@ -167,6 +173,12 @@ export const api = {
       cached_entries: number;
       cached_tts_entries: number;
       cached_audio_files: number;
+      storage?: {
+        audio_bytes: number;
+        db_bytes: number;
+        other_bytes: number;
+        total_bytes: number;
+      };
       has_api_key: boolean;
       api_key_masked: string;
       env_storage_note: string;

@@ -1,0 +1,44 @@
+> For clean Markdown of any page, append `.md` to the page URL.
+> Before writing code against Sarvam APIs, read the instructions for AI agents (auth header, status codes, model names, Odia codes): https://docs.sarvam.ai/api/developer-tools/build-with-ai.md
+> For a section index, append `/llms.txt` to any section URL (for example https://docs.sarvam.ai/api/llms.txt or https://docs.sarvam.ai/voice-agents/llms.txt).
+> To search these docs from Claude Code, Cursor or another MCP client, connect to https://docs.sarvam.ai/_mcp/server.
+
+# Models
+
+## Docs
+
+- [Get started](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/get-started/llms.txt): section index (llms.txt) listing 6 pages
+- [Models](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/getting-started/models.md): Complete overview of Sarvam AI's specialized models for Indian languages. Choose the right model for your use case - from speech processing to text generation, translation, and Document AI.
+- [Models](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/getting-started/models/llms.txt): section index (llms.txt) listing 2 pages
+- [Sarvam models](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/api-guides-tutorials/models/llms.txt): section index (llms.txt) listing 7 pages
+- [Open-weight models](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/token-factory/models/llms.txt): section index (llms.txt) listing 10 pages
+- [Deprecated models](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/getting-started/models/deprecated-models/llms.txt): section index (llms.txt) listing 3 pages
+- [Token Factory](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/token-factory/llms.txt): section index (llms.txt) listing 5 pages
+- [Chat parameters](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/token-factory/how-to/llms.txt): section index (llms.txt) listing 9 pages
+- [Speech to text](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/speech-to-text/llms.txt): section index (llms.txt) listing 7 pages
+- [Features](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/speech-to-text/features/llms.txt): section index (llms.txt) listing 5 pages
+- [Use cases](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/speech-to-text/use-cases/llms.txt): section index (llms.txt) listing 5 pages
+- [Legacy](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/speech-to-text/legacy/llms.txt): section index (llms.txt) listing 1 page
+- [Text to speech](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/text-to-speech/llms.txt): section index (llms.txt) listing 7 pages
+- [Voice and delivery](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/text-to-speech/voice-and-delivery/llms.txt): section index (llms.txt) listing 7 pages
+- [Output and streaming](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/text-to-speech/output-and-streaming/llms.txt): section index (llms.txt) listing 5 pages
+- [Best practices](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/text-to-speech/best-practices/llms.txt): section index (llms.txt) listing 3 pages
+- [Instant voice cloning](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/instant-voice-cloning/llms.txt): section index (llms.txt) listing 9 pages
+- [Dictate](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/dictate/llms.txt): section index (llms.txt) listing 4 pages
+- [Guides](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/dictate/guides/llms.txt): section index (llms.txt) listing 8 pages
+- [Text and translation](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/text-and-translation/llms.txt): section index (llms.txt) listing 4 pages
+- [Document AI](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/document-ai/llms.txt): section index (llms.txt) listing 7 pages
+- [Integrations](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/build/integrations/llms.txt): section index (llms.txt) listing 17 pages
+- [Cookbook](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/build/cookbook/llms.txt): section index (llms.txt) listing 10 pages
+- [From ElevenLabs](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/migrations/from-eleven-labs/llms.txt): section index (llms.txt) listing 4 pages
+- [From Deepgram](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/migrations/from-deepgram/llms.txt): section index (llms.txt) listing 3 pages
+- [From Cartesia](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/migrations/from-cartesia/llms.txt): section index (llms.txt) listing 3 pages
+- [From Gemini](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/migrations/from-gemini/llms.txt): section index (llms.txt) listing 4 pages
+- [From OpenRouter](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/migrations/from-open-router/llms.txt): section index (llms.txt) listing 3 pages
+- [From Fireworks AI](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/migrations/from-fireworks-ai/llms.txt): section index (llms.txt) listing 3 pages
+- [From Together AI](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/migrations/from-together-ai/llms.txt): section index (llms.txt) listing 2 pages
+- [Developer tools](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/developer-tools/llms.txt): section index (llms.txt) listing 5 pages
+- [Self-hosted](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/self-hosted/llms.txt): section index (llms.txt) listing 3 pages
+- [AWS SageMaker](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/self-hosted/aws-sage-maker/llms.txt): section index (llms.txt) listing 13 pages
+- [Reference](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/reference/llms.txt): section index (llms.txt) listing 5 pages
+- [Account & billing](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/platform/llms.txt): section index (llms.txt) listing 8 pages

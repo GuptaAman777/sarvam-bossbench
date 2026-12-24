@@ -1,0 +1,238 @@
+{
+  "schema_source": "docs/SCHEMA_NOTES.md (Sarvam preview Fern docs, 2026-12-24)",
+  "beta_model": "bulbul:v4-pro",
+  "beta_max_chars": 500,
+  "baseline_default_model": "bulbul:v4-flash",
+  "bosses": [
+    {
+      "id": "boss_1_codemix",
+      "name": "Code-Mix & Script Hydra",
+      "subtitle": "Pronunciation, script-switching & accent continuity",
+      "icon": "hydra",
+      "focus": "Native Indic script vs Romanized Hinglish, tech acronyms, brand names",
+      "cases": [
+        {
+          "id": "b1_t1",
+          "chaos_tier": 1,
+          "label": "Clean Hinglish Scheduling",
+          "language_code": "hi-IN",
+          "stt_mode": "codemix",
+          "beta_speaker": "shubh_enhi_companion",
+          "baseline_speaker": "shubh_enhi_ads",
+          "text": "भाई, कल सुबह 8 बजे meeting schedule कर देना और Zoom link WhatsApp पर भेज देना।",
+          "invariants": ["8", "Zoom", "WhatsApp"],
+          "notes": "Follows bulbul:v4-pro guide: native Devanagari script for Hindi, Latin for English words."
+        },
+        {
+          "id": "b1_t2",
+          "chaos_tier": 2,
+          "label": "Tech Script Switch",
+          "language_code": "hi-IN",
+          "stt_mode": "codemix",
+          "beta_speaker": "ritu_hi_conversation",
+          "baseline_speaker": "shubh_enhi_ads",
+          "text": "Mera नया GPU driver install करने के बाद FPS drop हो गया, please BIOS में PCIe Gen 4 check करो और वाराणसी office को update दे दो।",
+          "invariants": ["GPU", "FPS", "BIOS", "PCIe", "4"],
+          "notes": "Tests Romanized Hindi mixed mid-sentence with Devanagari, acronyms, and native-script city name."
+        },
+        {
+          "id": "b1_t3",
+          "chaos_tier": 3,
+          "label": "IRCTC Tatkal Chaos",
+          "language_code": "hi-IN",
+          "stt_mode": "codemix",
+          "beta_speaker": "ishita_enhi_customer_expressive",
+          "baseline_speaker": "shubh_enhi_ads",
+          "text": "Arre यार, IRCTC का tatkal quota 10:00 AM sharp खुलता है! UPI autopay fail हो गया तो PNR waitlist चला जाएगा—फटाफट HDFC netbanking try कर, bro!",
+          "invariants": ["IRCTC", "10:00", "UPI", "PNR", "HDFC"],
+          "notes": "Dense acronyms + em-dash + rapid script-switching under conversational urgency."
+        }
+      ]
+    },
+    {
+      "id": "boss_2_numbers",
+      "name": "Number & Code Guillotine",
+      "subtitle": "Indian currency, digits & zero-tolerance precision",
+      "icon": "guillotine",
+      "focus": "Lakh/Crore commas, decimals, train numbers, OTPs, UPI IDs, IFSC codes",
+      "cases": [
+        {
+          "id": "b2_t1",
+          "chaos_tier": 1,
+          "label": "Currency & Date",
+          "language_code": "hi-IN",
+          "stt_mode": "codemix",
+          "beta_speaker": "shubh_enhi_banking",
+          "baseline_speaker": "shubh_enhi_ads",
+          "text": "आपका total bill ₹12,500 है, और due date 29 December 2026 है।",
+          "invariants": ["12500", "29", "2026"],
+          "notes": "Baseline currency and full date format recommended by docs."
+        },
+        {
+          "id": "b2_t2",
+          "chaos_tier": 2,
+          "label": "Rajdhani Lakh Decimal",
+          "language_code": "hi-IN",
+          "stt_mode": "codemix",
+          "beta_speaker": "simran_enhi_banking_expressive",
+          "baseline_speaker": "shubh_enhi_ads",
+          "text": "Train number 12301 Rajdhani Express platform 4 पर 17:45 पर आएगी; कुल खर्च ₹1,45,678.50 हुआ, और पौने तीन घंटे late है।",
+          "invariants": ["12301", "4", "17:45", "145678.50"],
+          "notes": "Tests Lakh comma grouping, paise decimal, 24h time, and train number reading."
+        },
+        {
+          "id": "b2_t3",
+          "chaos_tier": 3,
+          "label": "Dense IDs & OTP",
+          "language_code": "en-IN",
+          "stt_mode": "verbatim",
+          "beta_speaker": "simran_en_customer",
+          "baseline_speaker": "simran_en_customer",
+          "text": "Dr. R.K. Sharma, St. Xavier's Rd., contact 98765-43210, UPI ID aman.777@okaxis, IFSC SBIN0001234, speed 85.5 km/h, OTP 004912.",
+          "invariants": ["9876543210", "aman.777@okaxis", "SBIN0001234", "85.5", "004912"],
+          "notes": "Zero-tolerance leading-zero OTP, IFSC alphanumeric, UPI handle, abbreviations, units."
+        }
+      ]
+    },
+    {
+      "id": "boss_3_expressive",
+      "name": "Expressive Whiplash",
+      "subtitle": "Stress-testing bulbul:v4-pro's 12 emotion & sound tags",
+      "icon": "masks",
+      "focus": "Emotion fade, closing tags, sound placement, unsupported tag leak traps",
+      "cases": [
+        {
+          "id": "b3_t1",
+          "chaos_tier": 1,
+          "label": "Happy + Laugh Cue",
+          "language_code": "en-IN",
+          "stt_mode": "verbatim",
+          "beta_speaker": "aparna_en_companion",
+          "baseline_speaker": "simran_en_customer",
+          "text": "<happy>You came back! [LAUGH] I knew you would.</happy> Your order is already waiting at the door.",
+          "invariants": [],
+          "strip_tags_for_baseline": true,
+          "notes": "Canonical doc example testing <happy>...</happy> closing and [LAUGH] sound tag."
+        },
+        {
+          "id": "b3_t2",
+          "chaos_tier": 2,
+          "label": "Whisper -> Shout Whiplash",
+          "language_code": "en-IN",
+          "stt_mode": "verbatim",
+          "beta_speaker": "chandrika_en_stories",
+          "baseline_speaker": "simran_en_customer",
+          "text": "<whisper>Don't move... do you hear footsteps?</whisper> <fear>Wait—the door... it's open!</fear> <shout>Run! [SIGH] No, wait... false alarm.</shout>",
+          "invariants": [],
+          "strip_tags_for_baseline": true,
+          "notes": "Tests whisper fade, rapid mood transitions, and mid-sentence punctuation timing."
+        },
+        {
+          "id": "b3_t3",
+          "chaos_tier": 3,
+          "label": "Multi-Tag & Leak Trap",
+          "language_code": "hi-IN",
+          "stt_mode": "verbatim",
+          "beta_speaker": "mukul_hi_suspense",
+          "baseline_speaker": "shubh_enhi_ads",
+          "text": "<sad>अलविदा दोस्त [CRY] अब फिर कब मिलेंगे?</sad> <confused>रुक... क्या ये सच है? [COUGH] सॉरी।</confused> [YAWN] <angry>अरे बंद करो ये नाटक!</angry>",
+          "invariants": [],
+          "strip_tags_for_baseline": true,
+          "notes": "Exercises rare tags ([CRY], [COUGH], <confused>, <angry>) plus unsupported [YAWN] tag leak detection."
+        }
+      ]
+    },
+    {
+      "id": "boss_4_drift",
+      "name": "Telephone Drift Loop",
+      "subtitle": "4-hop TTS -> Saaras v4 STT intelligibility cliff",
+      "icon": "telephone",
+      "focus": "Multi-hop entity survival, CER compounding, duration drift",
+      "cases": [
+        {
+          "id": "b4_t1",
+          "chaos_tier": 1,
+          "label": "Hinglish Order Chain",
+          "language_code": "hi-IN",
+          "stt_mode": "codemix",
+          "beta_speaker": "shubh_enhi_companion",
+          "baseline_speaker": "shubh_enhi_ads",
+          "text": "नमस्ते अमन, आपका order #4821 ₹2,499 में confirm हो गया है। Delivery शुक्रवार शाम 6 बजे तक होगी।",
+          "invariants": ["4821", "2499", "6"],
+          "notes": "Primary 4-hop chain checking entity drift over repeated synthesis/transcription."
+        },
+        {
+          "id": "b4_t2",
+          "chaos_tier": 2,
+          "label": "Railway Alert Chain",
+          "language_code": "hi-IN",
+          "stt_mode": "codemix",
+          "beta_speaker": "ashok_hi_news",
+          "baseline_speaker": "shubh_enhi_ads",
+          "text": "कृपया ध्यान दें, ट्रेन नंबर 12301 राजधानी एक्सप्रेस platform 4 पर 17:45 बजे आ रही है। PNR 884210 confirm है।",
+          "invariants": ["12301", "4", "17:45", "884210"],
+          "notes": "High-density numeric transit announcement susceptible to multi-hop digit collapse."
+        },
+        {
+          "id": "b4_t3",
+          "chaos_tier": 3,
+          "label": "Tagged Emotional Chain",
+          "language_code": "en-IN",
+          "stt_mode": "verbatim",
+          "beta_speaker": "aparna_en_companion",
+          "baseline_speaker": "simran_en_customer",
+          "text": "<fear>Listen carefully! [SIGH]</fear> Backup code 009184 expires at 11:30 PM at Gate 7B. Do not share it!",
+          "invariants": ["009184", "11:30", "7B"],
+          "strip_tags_for_baseline": true,
+          "notes": "Checks whether expressive delivery degrades digit accuracy over 4 hops."
+        }
+      ]
+    },
+    {
+      "id": "boss_5_boundary",
+      "name": "Boundary & Burst Torture",
+      "subtitle": "Short clips, weird text, 500-char wall & concurrency",
+      "icon": "lightning",
+      "focus": "Abrupt cutoffs on 1-word inputs, emojis/URLs, 500-char Pro limit, p50/p95 burst",
+      "cases": [
+        {
+          "id": "b5_t1",
+          "chaos_tier": 1,
+          "label": "Micro Utterance Cutoff",
+          "language_code": "hi-IN",
+          "stt_mode": "verbatim",
+          "beta_speaker": "aparna_hi_customer",
+          "baseline_speaker": "shubh_enhi_ads",
+          "text": "हाँ।",
+          "invariants": [],
+          "notes": "1-word clip notorious for abrupt tail cutoffs or hallucinated trailing breath."
+        },
+        {
+          "id": "b5_t2",
+          "chaos_tier": 2,
+          "label": "Emoji, URL & All-Caps",
+          "language_code": "en-IN",
+          "stt_mode": "verbatim",
+          "beta_speaker": "ojas_en_social",
+          "baseline_speaker": "simran_en_customer",
+          "text": "WAIT... seriously?! 🔥🚂 Check https://sarvam.ai/docs?v=4 RIGHT NOW — \"best release\" (100% live)!",
+          "invariants": ["100"],
+          "notes": "Formatting traps: emojis, query-string URL, nested quotes, ellipses, all-caps shouting."
+        },
+        {
+          "id": "b5_t3",
+          "chaos_tier": 3,
+          "label": "Near 500-Char Pro Wall",
+          "language_code": "hi-IN",
+          "stt_mode": "codemix",
+          "beta_speaker": "simran_hi_narration",
+          "baseline_speaker": "shubh_enhi_ads",
+          "text": "<happy>नमस्ते दोस्तों! आज हम बेंगलुरु से दिल्ली तक की अपनी पूरी यात्रा का हाल बता रहे हैं।</happy> सुबह 6:30 बजे airport पहुँचकर boarding pass लिया, फिर गरमा-गरम coffee पीते हुए flight 6E-204 का wait किया। बारिश की वजह से 25 minute delay हुआ, लेकिन cabin crew ने शानदार मदद की और बच्चों को snacks भी दिए। <whisper>सीट 14A के पास एक छोटा सा सरप्राइज़ था, जिससे सब चौंक गए,</whisper> और आखिर में रात 9:15 बजे हम बिल्कुल सुरक्षित दिल्ली पहुँच गए! कुल खर्च ₹9,840 हुआ।",
+          "invariants": ["6:30", "204", "25", "14A", "9:15", "9840"],
+          "strip_tags_for_baseline": true,
+          "notes": "Tests near-maximum 500-character limit for bulbul:v4-pro (tags included!) for tail truncation and latency scaling."
+        }
+      ]
+    }
+  ]
+}

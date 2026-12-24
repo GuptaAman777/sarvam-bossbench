@@ -1,0 +1,15 @@
+.env
+.venv/
+.tools/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+data/
+triage_bundle.json
+FEEDBACK_EXPORT.md
+LISTENING_NOTES.md
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+*.log
+.DS_Store

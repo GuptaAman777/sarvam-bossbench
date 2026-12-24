@@ -1,0 +1,14 @@
+> For clean Markdown of any page, append `.md` to the page URL.
+> Before writing code against Sarvam APIs, read the instructions for AI agents (auth header, status codes, model names, Odia codes): https://docs.sarvam.ai/api/developer-tools/build-with-ai.md
+> For a section index, append `/llms.txt` to any section URL (for example https://docs.sarvam.ai/api/llms.txt or https://docs.sarvam.ai/voice-agents/llms.txt).
+> To search these docs from Claude Code, Cursor or another MCP client, connect to https://docs.sarvam.ai/_mcp/server.
+
+# Reference
+
+## Docs
+
+- [Errors & troubleshooting](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/getting-started/errors-troubleshooting.md): Central reference for Sarvam API error codes, HTTP status handling, SDK exceptions, retries, and common integration pitfalls.
+- [Supported languages](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/getting-started/supported-languages.md): Language support matrix for every Sarvam API: speech to text, realtime streaming, Dictate, text to speech, voice cloning, dubbing, translation, transliteration and document APIs, with the exact BCP-47 code each one accepts, including Odia's od-IN and or-IN.
+- [Building for Indian languages](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/getting-started/building-for-india.md): A practical guide to shipping Indian-language AI, speech-to-text modes (code-mix, transliteration), natural Indian voices, 8kHz telephony audio, pronunciation control, and document digitization across 23 languages (22 Indian + English).
+- [Glossary](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/getting-started/glossary.md): Definitions of terms used in the Sarvam API docs: API subscription key, credits, BCP-47 language code, mode, code-mixing, transliteration, diarization, VAD, flush, interim transcript, keyterms, timestamp granularity, job, signed upload URL, speaker, pronunciation dictionary, register and Token Factory.
+- [Deprecations and legacy APIs](https://sarvam-preview-01a2a6dd-b898-7320-b77f-85dbd2eaa570.docs.buildwithfern.com/api/getting-started/deprecations.md): List of deprecated and legacy Sarvam models, endpoints and parameters, including sarvam-m, sarvam-30b, Saarika, Saaras v2.5 and v3, /v1/chat/completions, the Document Digitization API and with_timestamps, with the replacement for each.

@@ -362,16 +362,7 @@ export default function App() {
   const insertTag = (tag: string) => setPromptText((prev) => `${prev}${prev.endsWith(" ") || !prev ? "" : " "}${tag} `);
   const filteredBugs = bugFilter === "ALL" ? bugs : bugs.filter((b) => b.severity === bugFilter);
 
-  const aiBtnLabel =
-    chaosModel === "deepseekv4.1-flash-1214"
-      ? "AI DS-FLASH"
-      : chaosModel === "deepseekv4.1-flash-1017-interactive"
-      ? "AI DS-FAST"
-      : chaosModel === "deepseekv4-pro"
-      ? "AI DS-PRO"
-      : chaosModel === "sarvam-105b"
-      ? "AI 105B-R"
-      : "AI 105B";
+  const aiBtnLabel = `AI: ${chaosModel}`;
 
   const sandboxControls = (
     <div className="flex flex-col gap-3 rounded-md border border-arcade-border bg-arcade-deep p-3 font-mono text-xs">

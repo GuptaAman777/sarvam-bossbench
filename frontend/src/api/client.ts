@@ -124,6 +124,43 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body ?? { ai_model: "none", output_filename: "FEEDBACK_EXPORT.md" }),
     }),
+  getSettings: () =>
+    req<{
+      dry_run: boolean;
+      max_live_api_calls: number;
+      live_calls_used: number;
+      cache_hits: number;
+      cached_entries: number;
+      cached_tts_entries: number;
+      cached_audio_files: number;
+      has_api_key: boolean;
+      api_key_masked: string;
+      env_storage_note: string;
+    }>("/api/settings"),
+  updateSettings: (body: {
+    max_live_api_calls?: number;
+    dry_run?: boolean;
+    sarvam_api_key?: string;
+  }) =>
+    req<{
+      dry_run: boolean;
+      max_live_api_calls: number;
+      live_calls_used: number;
+      cache_hits: number;
+      cached_entries: number;
+      cached_tts_entries: number;
+      cached_audio_files: number;
+      has_api_key: boolean;
+      api_key_masked: string;
+      env_storage_note: string;
+    }>("/api/settings", { method: "POST", body: JSON.stringify(body) }),
+  resetCache: (scope: "voices" | "all") =>
+    req<{
+      scope: string;
+      deleted_cache_rows: number;
+      deleted_audio_files: number;
+      message: string;
+    }>("/api/cache/reset", { method: "POST", body: JSON.stringify({ scope }) }),
   generatePrompt: (body: {
     chaos_type: "code_mix" | "numbers_codes" | "expressive_tags" | "code_tech" | "adversarial_weird" | "random";
     language_code: string;

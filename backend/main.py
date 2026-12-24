@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import uuid
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -12,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.adapters.sarvam_llm import CHAOS_PRESETS, SarvamLLMGenerator
-from backend.config import get_settings
+from backend.config import REPO_ROOT, get_settings
 from backend.core.cache import BudgetExceededError, utc_now_iso
 from backend.core.runner import BossBenchRunner
 from backend.core.triager import triage_notes_to_bugs
@@ -21,12 +22,14 @@ from backend.db.models import (
     BattleRunRequest,
     BugCreateRequest,
     BurstRunRequest,
+    CacheResetRequest,
     CommentRequest,
     DriftFeedbackRequest,
     DriftRunRequest,
     ExportFeedbackRequest,
     GeneratePromptRequest,
     HealthResponse,
+    SettingsUpdateRequest,
     VoteRequest,
 )
 from backend.export.report_generator import generate_feedback_report, sanitize_secrets
@@ -664,3 +667,125 @@ async def generate_prompt(req: GeneratePromptRequest) -> dict[str, Any]:
         )
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+def _upsert_env_file(env_path: Path, updates: dict[str, str]) -> None:
+    """Safely update keys in local .env file and lock permissions to 0600."""
+    if env_path.is_file():
+        text = env_path.read_text(encoding="utf-8")
+    else:
+        example = REPO_ROOT / ".env.example"
+        text = example.read_text(encoding="utf-8") if example.is_file() else ""
+    for key, val in updates.items():
+        line = f"{key}={val}"
+        pattern = rf"^{re.escape(key)}=.*$"
+        if re.search(pattern, text, flags=re.MULTILINE):
+            text = re.sub(pattern, lambda _m, rep=line: rep, text, flags=re.MULTILINE)
+        else:
+            if text and not text.endswith("\n"):
+                text += "\n"
+            text += line + "\n"
+    env_path.write_text(text, encoding="utf-8")
+    try:
+        env_path.chmod(0o600)
+    except OSError:
+        pass
+
+
+@app.get("/api/settings")
+async def get_app_settings() -> dict[str, Any]:
+    settings = get_settings()
+    runner = _get_runner()
+    cache_stats = await runner.cache.get_stats()
+    conn = await open_db(settings.db_path)
+    try:
+        tts_cnt = int(
+            (await (await conn.execute("SELECT COUNT(*) AS cnt FROM api_cache WHERE product='tts'")).fetchone())["cnt"]
+        )
+    finally:
+        await conn.close()
+    audio_files = len(list(settings.audio_path.glob("*"))) if settings.audio_path.is_dir() else 0
+    key = (settings.sarvam_api_key or "").strip()
+    is_real_key = bool(key and key != "your_key_here")
+    return {
+        "dry_run": settings.dry_run,
+        "max_live_api_calls": settings.max_live_api_calls,
+        "live_calls_used": cache_stats["live_calls_used"],
+        "cache_hits": cache_stats["cache_hits"],
+        "cached_entries": cache_stats["cached_entries"],
+        "cached_tts_entries": tts_cnt,
+        "cached_audio_files": audio_files,
+        "has_api_key": is_real_key,
+        "api_key_masked": f"••••{key[-4:]}" if is_real_key and len(key) >= 4 else ("••••" if is_real_key else ""),
+        "env_storage_note": "Stored locally in .env (chmod 600, gitignored) — never exposed to exports, logs, or Git.",
+    }
+
+
+@app.post("/api/settings")
+async def update_app_settings(req: SettingsUpdateRequest) -> dict[str, Any]:
+    updates: dict[str, str] = {}
+    if req.max_live_api_calls is not None:
+        updates["MAX_LIVE_API_CALLS"] = str(int(req.max_live_api_calls))
+    if req.dry_run is not None:
+        updates["DRY_RUN"] = "true" if req.dry_run else "false"
+    if req.sarvam_api_key is not None:
+        clean_key = req.sarvam_api_key.strip().strip('"').strip("'")
+        if clean_key:
+            updates["SARVAM_API_KEY"] = clean_key
+
+    if updates:
+        _upsert_env_file(REPO_ROOT / ".env", updates)
+        get_settings.cache_clear()
+
+    return await get_app_settings()
+
+
+@app.post("/api/cache/reset")
+async def reset_cache(req: CacheResetRequest) -> dict[str, Any]:
+    settings = get_settings()
+    conn = await open_db(settings.db_path)
+    deleted_rows = 0
+    deleted_files = 0
+    try:
+        if req.scope == "voices":
+            rows = await (
+                await conn.execute("SELECT audio_path FROM api_cache WHERE product = 'tts'")
+            ).fetchall()
+            cur = await conn.execute("DELETE FROM api_cache WHERE product = 'tts'")
+            deleted_rows = cur.rowcount or 0
+        else:
+            rows = await (await conn.execute("SELECT audio_path FROM api_cache")).fetchall()
+            cur = await conn.execute("DELETE FROM api_cache")
+            deleted_rows = cur.rowcount or 0
+        await conn.commit()
+    finally:
+        await conn.close()
+
+    for r in rows:
+        ap = r["audio_path"]
+        if ap:
+            p = Path(ap)
+            try:
+                if p.is_file() and p.resolve().parent == settings.audio_path.resolve():
+                    p.unlink()
+                    deleted_files += 1
+            except OSError:
+                pass
+
+    if req.scope == "all" and settings.audio_path.is_dir():
+        for p in settings.audio_path.iterdir():
+            if p.is_file():
+                try:
+                    p.unlink()
+                    deleted_files += 1
+                except OSError:
+                    pass
+
+    return {
+        "scope": req.scope,
+        "deleted_cache_rows": deleted_rows,
+        "deleted_audio_files": deleted_files,
+        "message": (
+            f"Cleared {deleted_rows} cached {'voice' if req.scope == 'voices' else 'API'} entries and {deleted_files} audio file(s). Votes, notes & bug tickets preserved."
+        ),
+    }

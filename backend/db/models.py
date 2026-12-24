@@ -59,6 +59,16 @@ class ExportFeedbackRequest(BaseModel):
     output_filename: Literal["FEEDBACK.md", "FEEDBACK_EXPORT.md"] = "FEEDBACK.md"
 
 
+class SettingsUpdateRequest(BaseModel):
+    max_live_api_calls: int | None = Field(default=None, ge=1, le=100000)
+    dry_run: bool | None = None
+    sarvam_api_key: str | None = Field(default=None, max_length=256)
+
+
+class CacheResetRequest(BaseModel):
+    scope: Literal["voices", "all"] = "voices"
+
+
 class DriftRunRequest(BaseModel):
     case_id: str = "b4_t1"
     text: str | None = None

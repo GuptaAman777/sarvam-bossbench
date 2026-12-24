@@ -1,4 +1,4 @@
-import { Bug, Database, Download, Flame, ShieldAlert, Zap } from "lucide-react";
+import { Bug, Database, Download, Flame, Settings, ShieldAlert, Zap } from "lucide-react";
 import type { HealthResponse } from "../types";
 
 interface Props {
@@ -6,9 +6,10 @@ interface Props {
   exporting: boolean;
   onExport: () => void;
   onOpenBugs: () => void;
+  onOpenSettings: () => void;
 }
 
-export function HeaderHUD({ health, exporting, onExport, onOpenBugs }: Props) {
+export function HeaderHUD({ health, exporting, onExport, onOpenBugs, onOpenSettings }: Props) {
   const dryRun = health?.dry_run ?? true;
   const liveUsed = health?.live_calls_used ?? 0;
   const maxLive = health?.max_live_api_calls ?? 250;
@@ -69,6 +70,15 @@ export function HeaderHUD({ health, exporting, onExport, onOpenBugs }: Props) {
           >
             <Bug className="h-3.5 w-3.5" />
             BUGS: {bugsLogged}
+          </button>
+
+          <button
+            onClick={onOpenSettings}
+            className="inline-flex items-center gap-1.5 rounded-md border border-arcade-border bg-arcade-card px-2.5 py-1 text-slate-200 transition hover:border-arcade-cyan"
+            title="Settings: call limit, local API key, reset voice cache"
+          >
+            <Settings className="h-3.5 w-3.5 text-arcade-cyan" />
+            SETTINGS
           </button>
 
           <button

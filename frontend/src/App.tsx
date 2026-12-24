@@ -8,6 +8,7 @@ import { BurstHeatmap } from "./components/BurstHeatmap";
 import { DriftLoopChart } from "./components/DriftLoopChart";
 import { ExportFeedbackModal } from "./components/ExportFeedbackModal";
 import { HeaderHUD } from "./components/HeaderHUD";
+import { SettingsModal } from "./components/SettingsModal";
 import type {
   ActiveView,
   BattleRunResponse,
@@ -51,6 +52,7 @@ export default function App() {
   const [running, setRunning] = useState(false);
   const [triaging, setTriaging] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [bugDraft, setBugDraft] = useState<BugDraft | null>(null);
@@ -500,6 +502,7 @@ export default function App() {
         exporting={false}
         onExport={() => setShowExportModal(true)}
         onOpenBugs={() => setActiveView("bugs")}
+        onOpenSettings={() => setShowSettingsModal(true)}
       />
 
       <main className="mx-auto flex max-w-[1600px] flex-col gap-4 p-4 lg:flex-row">
@@ -667,6 +670,16 @@ export default function App() {
         <ExportFeedbackModal
           onClose={() => setShowExportModal(false)}
           onGenerate={handleGenerateExport}
+        />
+      )}
+
+      {showSettingsModal && (
+        <SettingsModal
+          onClose={() => setShowSettingsModal(false)}
+          onChanged={async (msg) => {
+            await refreshMeta();
+            showToast(msg);
+          }}
         />
       )}
     </div>

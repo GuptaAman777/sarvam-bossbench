@@ -347,6 +347,7 @@ export interface LangSweepResponse {
   beta_model: string;
   baseline_model: string;
   stt_model: string;
+  default_stt_mode?: "verbatim" | "transcribe" | "codemix";
   dry_run: boolean;
   active_preset?: string;
   presets?: LangSweepPreset[];

@@ -156,6 +156,78 @@ _TENS_WORD: dict[str, int] = {
 }
 
 
+_SCALE_WORD: dict[str, int] = {
+    "hundred": 100,
+    "thousand": 1000,
+    "lakh": 100_000,
+    "lac": 100_000,
+    "crore": 10_000_000,
+    "million": 1_000_000,
+}
+_UNITS_1_TO_9 = {"one", "two", "three", "four", "five", "six", "seven", "eight", "nine"}
+
+
+def _try_parse_scaled_cardinal(toks: list[str], start: int) -> tuple[str, int] | None:
+    """Parse an English cardinal phrase that contains a scale word (e.g. 'one thousand two hundred and fifty' -> '1250')."""
+    i = start
+    total = 0
+    current = 0
+    saw_scale = False
+    saw_any_number = False
+    n = len(toks)
+
+    while i < n:
+        w = toks[i]
+        if w == "and":
+            # Only consume 'and' if a number token immediately follows
+            if saw_any_number and i + 1 < n and (
+                toks[i + 1] in _TENS_WORD
+                or (toks[i + 1] in _WORD_TO_DIGIT and toks[i + 1] != "oh")
+                or toks[i + 1] in _SCALE_WORD
+            ):
+                i += 1
+                continue
+            break
+        if w in _TENS_WORD:
+            # Stop if a previous standalone number had no scale word yet (digit-by-digit run)
+            if saw_any_number and current >= 100:
+                pass
+            elif saw_any_number and not saw_scale:
+                return None
+            current += _TENS_WORD[w]
+            saw_any_number = True
+            i += 1
+        elif w in _WORD_TO_DIGIT and w != "oh":
+            val = int(_WORD_TO_DIGIT[w])
+            # Adjacent single digits without scale (e.g. 'four eight two one') are digit-by-digit, not scaled!
+            if saw_any_number and not saw_scale:
+                return None
+            # Handle trailing single digits after a scaled value? Stop so e.g. 'one hundred two' works cleanly
+            if saw_scale and current > 0 and (current % 10 != 0 or val >= 10):
+                break
+            current += val
+            saw_any_number = True
+            i += 1
+        elif w in _SCALE_WORD:
+            scale = _SCALE_WORD[w]
+            saw_scale = True
+            saw_any_number = True
+            if current == 0:
+                current = 1
+            if scale == 100:
+                current *= scale
+            else:
+                total += current * scale
+                current = 0
+            i += 1
+        else:
+            break
+
+    if not saw_scale:
+        return None
+    return str(total + current), i
+
+
 def _fold_spoken_tokens(transcript: str) -> str:
     """Fold English spoken numbers/letters (from Saaras verbatim mode) into compact alnum for entity checks."""
     norm = normalize_text(transcript, strip_control_tags=False)
@@ -164,17 +236,23 @@ def _fold_spoken_tokens(transcript: str) -> str:
     i = 0
     while i < len(toks):
         w = toks[i]
+        # Try scaled cardinal phrase first ('one thousand two hundred and fifty' -> '1250')
+        if w in _TENS_WORD or (w in _WORD_TO_DIGIT and w != "oh") or w in _SCALE_WORD:
+            scaled = _try_parse_scaled_cardinal(toks, i)
+            if scaled is not None:
+                val_str, next_i = scaled
+                out.append(val_str)
+                i = next_i
+                continue
         if w in _TENS_WORD:
             val = _TENS_WORD[w]
-            if i + 1 < len(toks) and toks[i + 1] in {"one", "two", "three", "four", "five", "six", "seven", "eight", "nine"}:
+            if i + 1 < len(toks) and toks[i + 1] in _UNITS_1_TO_9:
                 val += int(_WORD_TO_DIGIT[toks[i + 1]])
                 i += 1
             out.append(str(val))
         elif w in _WORD_TO_DIGIT:
             out.append(_WORD_TO_DIGIT[w])
-        elif w == "point":
-            out.append(".")
-        elif w == "dot":
+        elif w == "point" or w == "dot":
             out.append(".")
         elif w == "at":
             out.append("@")

@@ -166,6 +166,7 @@ async def get_lang_sweep_state(settings: Settings) -> dict[str, Any]:
         "beta_model": settings.sarvam_beta_tts_model,
         "baseline_model": settings.sarvam_baseline_tts_model,
         "stt_model": settings.sarvam_stt_model,
+        "default_stt_mode": "verbatim",
         "dry_run": settings.dry_run,
         "active_preset": active_preset,
         "presets": presets_meta,
@@ -373,6 +374,7 @@ async def run_lang_sweep(
     *,
     language_codes: list[str] | None = None,
     custom_texts: dict[str, str] | None = None,
+    stt_mode: str = "verbatim",
     force_refresh: bool = False,
 ) -> dict[str, Any]:
     """Run 11-language comparison sequentially (max 2 in-flight TTS calls) to avoid 429s."""
@@ -429,7 +431,7 @@ async def run_lang_sweep(
                     language_code=code,
                     speaker=base_speaker,
                     extra_params={},
-                    stt_mode="transcribe",
+                    stt_mode=stt_mode,
                     invariants=invariants,
                     use_stream=False,
                     force_refresh=force_refresh,
@@ -442,7 +444,7 @@ async def run_lang_sweep(
                     language_code=code,
                     speaker=beta_speaker,
                     extra_params={},
-                    stt_mode="transcribe",
+                    stt_mode=stt_mode,
                     invariants=invariants,
                     use_stream=False,
                     force_refresh=force_refresh,

@@ -52,6 +52,8 @@ def test_lang_sweep_end_to_end_dry_run_and_cache(tmp_path: Path, monkeypatch: py
         odia = by_code["od-IN"]["result"]
         assert odia is not None
         assert odia["beta"]["http_status"] == 200
+        assert odia["beta"]["stt"]["mode"] == "verbatim"
+        assert odia["baseline"]["stt"]["mode"] == "verbatim"
         assert odia["beta"]["audio_url"].startswith("/api/audio/")
         assert odia["audio_available"] is True
 

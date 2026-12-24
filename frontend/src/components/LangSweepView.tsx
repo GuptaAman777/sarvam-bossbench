@@ -12,6 +12,8 @@ interface Props {
   clearingCode?: string | null;
   generatingPrompts?: boolean;
   applyingPreset?: boolean;
+  sttMode?: "verbatim" | "transcribe" | "codemix";
+  onSttModeChange?: (mode: "verbatim" | "transcribe" | "codemix") => void;
   aiLabel?: string;
   onRunAll: () => void;
   onRunOne: (languageCode: string) => void;
@@ -51,6 +53,8 @@ export function LangSweepView({
   clearingCode = null,
   generatingPrompts = false,
   applyingPreset = false,
+  sttMode = "verbatim",
+  onSttModeChange,
   aiLabel = "AI: sarvam-105b-conversations",
   onRunAll,
   onRunOne,
@@ -119,11 +123,24 @@ export function LangSweepView({
             <p className="mt-1 text-xs text-slate-400">
               Benchmarks <code className="text-arcade-orange">{data?.beta_model ?? "bulbul:v4-pro"}</code> vs{" "}
               <code className="text-arcade-cyan">{data?.baseline_model ?? "bulbul:v4-flash"}</code> across all 11 supported Indian languages using{" "}
-              <code className="text-slate-200">saaras:v4</code> native-script transcription. Runs sequentially (2 in-flight max) to avoid 429 rate limits.
+              <code className="text-slate-200">saaras:v4</code> (<code className="text-emerald-300">{sttMode}</code>). Runs sequentially (2 in-flight max) to avoid 429 rate limits.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {onSttModeChange && (
+              <select
+                value={sttMode}
+                disabled={runningAll || runningCode !== null}
+                onChange={(e) => onSttModeChange(e.target.value as "verbatim" | "transcribe" | "codemix")}
+                className="rounded-md border border-arcade-border bg-arcade-deep px-2.5 py-2 font-mono text-[11px] text-emerald-300 focus:border-emerald-400 focus:outline-none disabled:opacity-50"
+                title="Saaras v4 transcription mode: verbatim catches literal glitches & leaked tags; codemix/transcribe normalize formatting"
+              >
+                <option value="verbatim">STT: verbatim</option>
+                <option value="codemix">STT: codemix</option>
+                <option value="transcribe">STT: transcribe</option>
+              </select>
+            )}
             {onSelectPreset && data?.presets && data.presets.length > 0 && (
               <select
                 value={data.active_preset && data.active_preset !== "ai_custom" && data.active_preset !== "custom" ? data.active_preset : ""}

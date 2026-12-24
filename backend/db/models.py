@@ -94,6 +94,7 @@ class CacheResetRequest(BaseModel):
 class LangSweepRunRequest(BaseModel):
     language_codes: list[str] | None = None
     custom_texts: dict[str, str] | None = None
+    stt_mode: Literal["verbatim", "transcribe", "codemix"] = "verbatim"
     force_refresh: bool = False
 
 

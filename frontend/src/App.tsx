@@ -57,6 +57,7 @@ export default function App() {
   const [sweepClearing, setSweepClearing] = useState<string | null>(null);
   const [sweepGeneratingPrompts, setSweepGeneratingPrompts] = useState(false);
   const [sweepApplyingPreset, setSweepApplyingPreset] = useState(false);
+  const [sweepSttMode, setSweepSttMode] = useState<"verbatim" | "transcribe" | "codemix">("verbatim");
   const [clearingBattleAudio, setClearingBattleAudio] = useState(false);
 
   const [running, setRunning] = useState(false);
@@ -311,7 +312,7 @@ export default function App() {
     if (languageCode) {
       setSweepRunning(languageCode);
       try {
-        const res = await api.runLangSweep({ language_codes: [languageCode] });
+        const res = await api.runLangSweep({ language_codes: [languageCode], stt_mode: sweepSttMode });
         setLangSweep(res);
         await refreshMeta();
         const errCount = res.errors?.length ?? 0;
@@ -336,7 +337,7 @@ export default function App() {
     try {
       for (const code of codes) {
         setSweepRunning(code);
-        const res = await api.runLangSweep({ language_codes: [code] });
+        const res = await api.runLangSweep({ language_codes: [code], stt_mode: sweepSttMode });
         setLangSweep(res);
         doneCount += 1;
         await refreshMeta();
@@ -708,6 +709,8 @@ export default function App() {
               clearingCode={sweepClearing}
               generatingPrompts={sweepGeneratingPrompts}
               applyingPreset={sweepApplyingPreset}
+              sttMode={sweepSttMode}
+              onSttModeChange={setSweepSttMode}
               aiLabel={aiBtnLabel}
               onRunAll={() => handleRunLangSweep()}
               onRunOne={(code) => handleRunLangSweep(code)}

@@ -109,3 +109,33 @@ def test_verbatim_spoken_words_match_entities_while_still_catching_ifsc_typo():
         invariants=["SBIN0001234", "004912", "85.5"],
     )
     assert r_beta["missing_entities"] == ["SBIN0001234"]
+
+
+def test_verbatim_english_cardinals_and_digit_runs():
+    # Exact en-IN verbatim transcripts seen live in 11-Language Sweep
+    r_words = evaluate_roundtrip(
+        reference_text="Hello! Your order 4821 is confirmed. The total bill is ₹1,250 today.",
+        transcript="Hello, your order four eight two one is confirmed. The total bill is one thousand two hundred and fifty rupees today.",
+        invariants=["4821", "1250"],
+    )
+    assert r_words["entity_survival_rate"] == 1.0
+    assert r_words["missing_entities"] == []
+    assert "P1_ENTITY_DROP" not in r_words["flags"]
+
+    r_lakh = evaluate_roundtrip(
+        reference_text="Total ₹1,45,678 and OTP 004912 at ₹14,500",
+        transcript="Total one lakh forty five thousand six hundred and seventy eight and OTP zero zero four nine one two at fourteen thousand five hundred",
+        invariants=["145678", "004912", "14500"],
+    )
+    assert r_lakh["entity_survival_rate"] == 1.0
+    assert r_lakh["missing_entities"] == []
+
+    # Genuine wrong digit MUST still fail!
+    r_wrong = evaluate_roundtrip(
+        reference_text="Hello! Your order 4821 is confirmed.",
+        transcript="Hello, your order four eight two nine is confirmed.",
+        invariants=["4821"],
+    )
+    assert r_wrong["entity_survival_rate"] == 0.0
+    assert r_wrong["missing_entities"] == ["4821"]
+    assert "P1_ENTITY_DROP" in r_wrong["flags"]

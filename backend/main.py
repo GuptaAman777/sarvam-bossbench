@@ -904,6 +904,7 @@ async def api_run_lang_sweep(req: LangSweepRunRequest | None = None) -> dict[str
             get_settings(),
             language_codes=body.language_codes,
             custom_texts=body.custom_texts,
+            stt_mode=body.stt_mode,
             force_refresh=body.force_refresh,
         )
     except ValueError as exc:

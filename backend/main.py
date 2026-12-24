@@ -78,7 +78,11 @@ if (FRONTEND_DIST / "assets").is_dir():
 async def root():
     index_file = FRONTEND_DIST / "index.html"
     if index_file.is_file():
-        return FileResponse(path=str(index_file), media_type="text/html")
+        return FileResponse(
+            path=str(index_file),
+            media_type="text/html",
+            headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+        )
     settings = get_settings()
     return {
         "name": "Sarvam BossBench API",

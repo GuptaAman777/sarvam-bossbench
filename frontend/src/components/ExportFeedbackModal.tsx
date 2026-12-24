@@ -479,7 +479,7 @@ export function ExportFeedbackModal({ onClose, onGenerate }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col gap-3 overflow-auto rounded-lg border border-arcade-orange/60 bg-arcade-card p-5">
+      <div className="modal-enter flex max-h-[90vh] w-full max-w-3xl flex-col gap-3 overflow-auto rounded-lg border border-arcade-orange/60 bg-arcade-card p-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-arcade-orange" />

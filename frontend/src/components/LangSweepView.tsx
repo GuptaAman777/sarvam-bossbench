@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, Globe, MessageSquare, Play, Save } from "lucide-react";
 import type { LangSweepItem, LangSweepResponse } from "../types";
+import { LoadingWave } from "./LoadingWave";
 import { WaveformPlayer } from "./WaveformPlayer";
 
 interface Props {
@@ -17,24 +18,6 @@ function werTone(wer: number): string {
   if (pct <= 12) return "bg-emerald-500/20 text-emerald-300 border-emerald-400/40";
   if (pct <= 35) return "bg-amber-500/20 text-amber-200 border-amber-400/40";
   return "bg-red-500/20 text-red-300 border-red-400/40";
-}
-
-function MiniWave({ count = 12 }: { count?: number }) {
-  return (
-    <div className="flex h-5 items-center gap-[2.5px]">
-      {Array.from({ length: count }).map((_, i) => (
-        <span
-          key={i}
-          className="wave-bar h-4 w-[3px] rounded-full"
-          style={{
-            backgroundColor: i % 2 === 0 ? "#FF6B2B" : "#38BDF8",
-            animationDelay: `${i * 55}ms`,
-            animationDuration: "1.05s",
-          }}
-        />
-      ))}
-    </div>
-  );
 }
 
 export function LangSweepView({ data, runningCode, runningAll, onRunAll, onRunOne, onSaveComment }: Props) {
@@ -102,7 +85,7 @@ export function LangSweepView({ data, runningCode, runningAll, onRunAll, onRunOn
             type="button"
             disabled={runningCode !== null || runningAll}
             onClick={onRunAll}
-            className="inline-flex items-center gap-1.5 rounded-md bg-arcade-orange px-4 py-2 font-mono text-xs font-bold text-slate-950 transition hover:scale-[1.02] hover:bg-orange-400 active:scale-[0.98] disabled:opacity-50 arcade-glow-orange"
+            className="arcade-btn inline-flex items-center gap-1.5 rounded-md bg-arcade-orange px-4 py-2 font-mono text-xs font-bold text-slate-950 hover:bg-orange-400 disabled:opacity-50 arcade-glow-orange"
           >
             <Play className={`h-3.5 w-3.5 fill-current ${runningAll ? "animate-pulse" : ""}`} />
             {runningAll
@@ -154,6 +137,18 @@ export function LangSweepView({ data, runningCode, runningAll, onRunAll, onRunOn
         </div>
       </div>
 
+      {/* Top Live Sweep Banner (always visible during sweep) */}
+      {(runningAll || runningCode) && (
+        <div className="flex flex-col items-center justify-center rounded-lg border border-arcade-orange/50 bg-arcade-card p-5 arcade-glow-orange anim-sheen">
+          <LoadingWave
+            dual
+            bars={28}
+            heightClass="h-10"
+            label={`SWEEPING ${runningCode || "..."} (${tested.length}/${items.length || 11} COMPLETE) · PRO VS BASELINE + SAARAS V4...`}
+          />
+        </div>
+      )}
+
       {/* Heatmap Rows — zero-flicker locked height + GPU accordion */}
       <div className="flex flex-col gap-2">
         {items.map((item) => {
@@ -199,7 +194,7 @@ export function LangSweepView({ data, runningCode, runningAll, onRunAll, onRunOn
                 <div className="flex min-h-[26px] flex-wrap items-center gap-1.5 font-mono text-[10px]">
                   {isRowRunning ? (
                     <div className="flex items-center gap-2 text-arcade-cyan">
-                      <MiniWave count={10} />
+                      <LoadingWave color="#38BDF8" bars={10} compact />
                       <span>Synthesizing...</span>
                     </div>
                   ) : r ? (
@@ -224,7 +219,7 @@ export function LangSweepView({ data, runningCode, runningAll, onRunAll, onRunOn
                 <div className="flex min-h-[26px] flex-wrap items-center gap-1.5 font-mono text-[10px]">
                   {isRowRunning ? (
                     <div className="flex items-center gap-2 text-arcade-orange">
-                      <MiniWave count={10} />
+                      <LoadingWave color="#FF6B2B" bars={10} compact />
                       <span>Scoring + STT...</span>
                     </div>
                   ) : r ? (
@@ -259,7 +254,7 @@ export function LangSweepView({ data, runningCode, runningAll, onRunAll, onRunOn
                     type="button"
                     disabled={runningCode !== null || runningAll}
                     onClick={() => onRunOne(item.language_code)}
-                    className="min-w-[60px] rounded border border-arcade-orange/60 bg-arcade-orange/15 px-2.5 py-1 font-mono text-[10px] font-bold text-orange-200 transition-colors duration-150 hover:bg-arcade-orange/25 disabled:opacity-50"
+                    className="arcade-btn min-w-[60px] rounded border border-arcade-orange/60 bg-arcade-orange/15 px-2.5 py-1 font-mono text-[10px] font-bold text-orange-200 hover:bg-arcade-orange/25 disabled:opacity-50"
                   >
                     {isRowRunning ? "LIVE..." : r ? "RE-RUN" : "RUN"}
                   </button>

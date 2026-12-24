@@ -39,7 +39,7 @@ export function BugLoggerModal({ draft, onClose, onSave }: Props) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
       <form
         onSubmit={submit}
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col gap-3 overflow-auto rounded-lg border border-arcade-orange/60 bg-arcade-card p-5"
+        className="modal-enter flex max-h-[90vh] w-full max-w-2xl flex-col gap-3 overflow-auto rounded-lg border border-arcade-orange/60 bg-arcade-card p-5"
       >
         <div className="flex items-center justify-between">
           <h3 className="font-pixel text-xs text-arcade-orange">LOG BUG TICKET</h3>

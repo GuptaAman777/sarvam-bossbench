@@ -36,12 +36,17 @@ export function HeaderHUD({ health, exporting, onExport, onOpenBugs, onOpenSetti
 
         <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-semibold ${
+            className={`inline-flex items-center gap-2 rounded-md border px-2.5 py-1 font-semibold ${
               dryRun
                 ? "border-arcade-cyan/50 bg-arcade-cyan/10 text-arcade-cyan"
                 : "border-arcade-fail/60 bg-arcade-fail/15 text-arcade-fail"
             }`}
           >
+            <span
+              className={`h-2 w-2 rounded-full hud-dot-pulse ${
+                dryRun ? "bg-arcade-cyan" : "bg-red-400"
+              }`}
+            />
             {dryRun ? <Zap className="h-3.5 w-3.5" /> : <ShieldAlert className="h-3.5 w-3.5" />}
             MODE: {dryRun ? "DRY-RUN" : "LIVE API"}
           </span>
@@ -66,7 +71,7 @@ export function HeaderHUD({ health, exporting, onExport, onOpenBugs, onOpenSetti
 
           <button
             onClick={onOpenBugs}
-            className="inline-flex items-center gap-1.5 rounded-md border border-arcade-border bg-arcade-card px-2.5 py-1 text-amber-300 transition hover:border-amber-400/60"
+            className="arcade-btn inline-flex items-center gap-1.5 rounded-md border border-arcade-border bg-arcade-card px-2.5 py-1 text-amber-300 hover:border-amber-400/60"
           >
             <Bug className="h-3.5 w-3.5" />
             BUGS: {bugsLogged}
@@ -74,7 +79,7 @@ export function HeaderHUD({ health, exporting, onExport, onOpenBugs, onOpenSetti
 
           <button
             onClick={onOpenSettings}
-            className="inline-flex items-center gap-1.5 rounded-md border border-arcade-border bg-arcade-card px-2.5 py-1 text-slate-200 transition hover:border-arcade-cyan"
+            className="arcade-btn inline-flex items-center gap-1.5 rounded-md border border-arcade-border bg-arcade-card px-2.5 py-1 text-slate-200 hover:border-arcade-cyan"
             title="Settings: call limit, local API key, reset voice cache"
           >
             <Settings className="h-3.5 w-3.5 text-arcade-cyan" />
@@ -84,7 +89,7 @@ export function HeaderHUD({ health, exporting, onExport, onOpenBugs, onOpenSetti
           <button
             onClick={onExport}
             disabled={exporting}
-            className="inline-flex items-center gap-1.5 rounded-md border border-arcade-orange/80 bg-arcade-orange px-3 py-1.5 font-mono text-xs font-bold text-slate-950 transition hover:bg-orange-400 disabled:opacity-50 arcade-glow-orange"
+            className="arcade-btn inline-flex items-center gap-1.5 rounded-md border border-arcade-orange/80 bg-arcade-orange px-3 py-1.5 font-mono text-xs font-bold text-slate-950 hover:bg-orange-400 disabled:opacity-50 arcade-glow-orange"
           >
             <Download className="h-3.5 w-3.5" />
             {exporting ? "EXPORTING..." : "EXPORT FEEDBACK.md"}

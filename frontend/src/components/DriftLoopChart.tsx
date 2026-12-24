@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Bug, MessageSquare, Play, Save } from "lucide-react";
 import type { BossCase, DriftRunResponse } from "../types";
+import { LoadingWave } from "./LoadingWave";
 import { WaveformPlayer } from "./WaveformPlayer";
 
 interface Props {
@@ -105,7 +106,7 @@ export function DriftLoopChart({
               type="button"
               onClick={() => onRunDrift(promptDraft !== selectedCase?.text ? promptDraft : undefined)}
               disabled={running || !promptDraft.trim()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-arcade-orange px-4 py-1.5 font-mono text-xs font-bold text-slate-950 hover:bg-orange-400 disabled:opacity-50 arcade-glow-orange"
+              className="arcade-btn inline-flex items-center gap-1.5 rounded-md bg-arcade-orange px-4 py-1.5 font-mono text-xs font-bold text-slate-950 hover:bg-orange-400 disabled:opacity-50 arcade-glow-orange"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
               {running ? "LOOPING..." : "RUN 4-HOP DRIFT"}
@@ -129,22 +130,13 @@ export function DriftLoopChart({
       </div>
 
       {running && (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-arcade-orange/50 bg-arcade-card p-6 arcade-glow-orange">
-          <div className="flex h-12 items-center gap-[4px]">
-            {Array.from({ length: 28 }).map((_, i) => (
-              <span
-                key={i}
-                className="wave-bar h-10 w-[4px] rounded-full"
-                style={{
-                  backgroundColor: i % 2 === 0 ? "#FF6B2B" : "#38BDF8",
-                  animationDelay: `${(i % 10) * 80}ms`,
-                }}
-              />
-            ))}
-          </div>
-          <span className="animate-pulse font-mono text-xs font-bold text-slate-200">
-            RUNNING 4-HOP TTS → SAARAS V4 STT → TTS DRIFT LOOP...
-          </span>
+        <div className="flex flex-col items-center justify-center rounded-lg border border-arcade-orange/50 bg-arcade-card p-8 arcade-glow-orange anim-sheen">
+          <LoadingWave
+            dual
+            bars={28}
+            heightClass="h-12"
+            label="RUNNING 4-HOP TTS → SAARAS V4 STT → TTS DRIFT LOOP..."
+          />
         </div>
       )}
 

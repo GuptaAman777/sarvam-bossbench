@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { MessageSquare, Save, Zap } from "lucide-react";
 import type { BurstRunResponse } from "../types";
+import { LoadingWave } from "./LoadingWave";
 
 interface Props {
   running: boolean;
@@ -51,7 +52,7 @@ export function BurstHeatmap({ running, burst, onRunBurst, onSaveComment }: Prop
           type="button"
           onClick={() => onRunBurst({ model_target: target, concurrency, text, use_stream: useStream })}
           disabled={running || !text.trim()}
-          className="inline-flex items-center gap-1.5 rounded-md bg-arcade-cyan px-3.5 py-1.5 font-mono text-xs font-bold text-slate-950 hover:bg-sky-300 disabled:opacity-50"
+          className="arcade-btn inline-flex items-center gap-1.5 rounded-md bg-arcade-cyan px-3.5 py-1.5 font-mono text-xs font-bold text-slate-950 hover:bg-sky-300 disabled:opacity-50"
         >
           <Zap className="h-3.5 w-3.5" />
           {running ? "FIRING..." : `FIRE ${concurrency}x BURST`}
@@ -95,7 +96,18 @@ export function BurstHeatmap({ running, burst, onRunBurst, onSaveComment }: Prop
         />
       </div>
 
-      {burst && (
+      {running && (
+        <div className="flex items-center justify-center rounded-md border border-arcade-cyan/50 bg-arcade-deep py-6 anim-sheen">
+          <LoadingWave
+            color="#38BDF8"
+            bars={24}
+            heightClass="h-10"
+            label={`FIRING ${concurrency} CONCURRENT ${target.toUpperCase()} REQUESTS...`}
+          />
+        </div>
+      )}
+
+      {!running && burst && (
         <>
           <div className="grid grid-cols-2 gap-2 font-mono text-xs sm:grid-cols-5">
             <div className="rounded border border-arcade-border bg-arcade-deep p-2.5">

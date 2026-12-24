@@ -67,9 +67,9 @@ export function BossSidebar({
               <div
                 key={boss.id}
                 onClick={() => onSelectView(boss.id as ActiveView)}
-                className={`cursor-pointer rounded-md border p-2.5 transition ${
+                className={`arcade-card-hover cursor-pointer rounded-md border p-2.5 ${
                   isActive
-                    ? "border-arcade-orange bg-arcade-cardAlt arcade-glow-orange"
+                    ? "border-l-4 border-arcade-orange border-l-arcade-orange bg-arcade-cardAlt arcade-glow-orange"
                     : "border-arcade-border bg-arcade-deep/70 hover:border-slate-500"
                 }`}
               >
@@ -135,9 +135,9 @@ export function BossSidebar({
       {/* Special Views */}
       <button
         onClick={() => onSelectView("lang_sweep")}
-        className={`flex items-center justify-between rounded-lg border px-3 py-2.5 text-left transition ${
+        className={`arcade-card-hover flex items-center justify-between rounded-lg border px-3 py-2.5 text-left ${
           activeView === "lang_sweep"
-            ? "border-arcade-cyan bg-arcade-cardAlt text-white arcade-glow-cyan"
+            ? "border-l-4 border-arcade-cyan border-l-arcade-cyan bg-arcade-cardAlt text-white arcade-glow-cyan"
             : "border-arcade-border bg-arcade-card text-slate-200 hover:border-slate-500"
         }`}
       >
@@ -155,9 +155,9 @@ export function BossSidebar({
 
       <button
         onClick={() => onSelectView("sandbox")}
-        className={`flex items-center justify-between rounded-lg border px-3 py-2.5 text-left transition ${
+        className={`arcade-card-hover flex items-center justify-between rounded-lg border px-3 py-2.5 text-left ${
           activeView === "sandbox"
-            ? "border-arcade-orange bg-arcade-cardAlt text-white arcade-glow-orange"
+            ? "border-l-4 border-arcade-orange border-l-arcade-orange bg-arcade-cardAlt text-white arcade-glow-orange"
             : "border-arcade-border bg-arcade-card text-slate-200 hover:border-slate-500"
         }`}
       >
@@ -172,9 +172,9 @@ export function BossSidebar({
 
       <button
         onClick={() => onSelectView("bugs")}
-        className={`flex items-center justify-between rounded-lg border px-3 py-2.5 text-left transition ${
+        className={`arcade-card-hover flex items-center justify-between rounded-lg border px-3 py-2.5 text-left ${
           activeView === "bugs"
-            ? "border-amber-400 bg-arcade-cardAlt text-white"
+            ? "border-l-4 border-amber-400 border-l-amber-400 bg-arcade-cardAlt text-white"
             : "border-arcade-border bg-arcade-card text-slate-200 hover:border-slate-500"
         }`}
       >

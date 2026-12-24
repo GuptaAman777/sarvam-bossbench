@@ -45,8 +45,8 @@
 @keyframes bossWave {
   0%,
   100% {
-    transform: scaleY(0.28);
-    opacity: 0.55;
+    transform: scaleY(0.2);
+    opacity: 0.45;
   }
   50% {
     transform: scaleY(1);
@@ -58,7 +58,55 @@
   transform-origin: center;
   will-change: transform, opacity;
   backface-visibility: hidden;
-  animation: bossWave 1.05s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  animation: bossWave 0.9s ease-in-out infinite;
+}
+
+@keyframes hudPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.45);
+    opacity: 0.35;
+  }
+}
+
+.hud-dot-pulse {
+  animation: hudPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+.modal-enter {
+  animation: modalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Consistent interactive card & button feel */
+.arcade-card-hover {
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.arcade-card-hover:hover {
+  transform: translateY(-1px);
+}
+
+.arcade-btn {
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.2s ease;
+}
+
+.arcade-btn:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 /* Smooth zero-flicker accordion for expandable panels */

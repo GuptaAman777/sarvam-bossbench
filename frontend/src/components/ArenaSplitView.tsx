@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Bug, CheckCircle2, Dices, Eye, EyeOff, MessageSquare, Play, Save, Scale, Sparkles, XCircle } from "lucide-react";
 import type { BattleRunResponse, SideResult } from "../types";
+import { LoadingWave } from "./LoadingWave";
 import { WaveformPlayer } from "./WaveformPlayer";
 import { XRayDrawer } from "./XRayDrawer";
 
@@ -432,7 +433,7 @@ export function ArenaSplitView({
             <button
               type="button"
               onClick={() => setBlindMode((b) => !b)}
-              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-xs font-semibold transition ${
+              className={`arcade-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-xs font-semibold ${
                 blindMode
                   ? "border-purple-400/70 bg-purple-500/20 text-purple-200"
                   : "border-arcade-border bg-arcade-deep text-slate-300 hover:border-slate-500"
@@ -448,7 +449,7 @@ export function ArenaSplitView({
                 onClick={onQuickGenerate}
                 disabled={generating || running}
                 title={`Generate a fresh random stress-test prompt using ${aiLabel}`}
-                className="inline-flex items-center gap-1.5 rounded-md border border-emerald-400/60 bg-emerald-500/15 px-3 py-1.5 font-mono text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
+                className="arcade-btn inline-flex items-center gap-1.5 rounded-md border border-emerald-400/60 bg-emerald-500/15 px-3 py-1.5 font-mono text-xs font-bold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-50"
               >
                 <Dices className="h-3.5 w-3.5" />
                 {generating ? "GEN..." : aiLabel}
@@ -459,7 +460,7 @@ export function ArenaSplitView({
               type="button"
               onClick={() => onRunBattle(false)}
               disabled={running || !promptText.trim()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-arcade-orange px-4 py-1.5 font-mono text-xs font-bold text-slate-950 transition hover:bg-orange-400 disabled:opacity-50 arcade-glow-orange"
+              className="arcade-btn inline-flex items-center gap-1.5 rounded-md bg-arcade-orange px-4 py-1.5 font-mono text-xs font-bold text-slate-950 hover:bg-orange-400 disabled:opacity-50 arcade-glow-orange"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
               {running ? "RUNNING..." : "RUN BATTLE"}
@@ -536,8 +537,8 @@ export function ArenaSplitView({
       {running ? (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {[
-            { label: "Baseline (Public)", model: "bulbul:v4-flash", color: "#38BDF8", border: "border-arcade-cyan/50 arcade-glow-cyan", offset: 0 },
-            { label: "Challenger (Beta)", model: "bulbul:v4-pro", color: "#FF6B2B", border: "border-arcade-orange/60 arcade-glow-orange", offset: 7 },
+            { label: "Baseline (Public)", model: "bulbul:v4-flash", color: "#38BDF8", border: "border-arcade-cyan/50 arcade-glow-cyan" },
+            { label: "Challenger (Beta)", model: "bulbul:v4-pro", color: "#FF6B2B", border: "border-arcade-orange/60 arcade-glow-orange" },
           ].map((card) => (
             <div key={card.label} className={`flex flex-col gap-3 rounded-lg border bg-arcade-card p-4 ${card.border}`}>
               <div className="flex items-center justify-between">
@@ -554,18 +555,12 @@ export function ArenaSplitView({
                 </span>
               </div>
 
-              <div className="flex h-[74px] items-center justify-center gap-[3px] rounded-md border border-arcade-border bg-arcade-deep px-4">
-                {Array.from({ length: 34 }).map((_, i) => (
-                  <span
-                    key={i}
-                    className="wave-bar h-11 w-[4px] rounded-full"
-                    style={{
-                      backgroundColor: blindMode ? "#94a3b8" : card.color,
-                      animationDelay: `${((i + card.offset) % 12) * 75}ms`,
-                      animationDuration: `${0.75 + ((i * 13) % 5) * 0.1}s`,
-                    }}
-                  />
-                ))}
+              <div className="anim-sheen flex h-[74px] items-center justify-center rounded-md border border-arcade-border bg-arcade-deep px-4">
+                <LoadingWave
+                  color={blindMode ? "#94a3b8" : card.color}
+                  bars={32}
+                  heightClass="h-11"
+                />
               </div>
 
               <div className="flex items-center justify-between font-mono text-[10px] text-slate-400">

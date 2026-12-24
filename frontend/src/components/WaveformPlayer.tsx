@@ -169,7 +169,7 @@ export function WaveformPlayer({
       </div>
 
       <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] text-slate-400">
-        <span>{label || (audioUrl ? `${duration.toFixed(2)}s` : "No audio")}</span>
+        <span>{audioUrl ? label || `${duration.toFixed(2)}s` : "Audio cleared — click RUN to regenerate"}</span>
         <div className="flex flex-wrap gap-1.5">
           {anomalies.map((m, idx) => (
             <span

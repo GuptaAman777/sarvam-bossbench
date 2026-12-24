@@ -4,7 +4,7 @@ import { api } from "../api/client";
 
 interface Props {
   onClose: () => void;
-  onChanged: (msg: string) => Promise<void>;
+  onChanged: (msg: string, clearedCacheScope?: "voices" | "all") => Promise<void>;
 }
 
 export function SettingsModal({ onClose, onChanged }: Props) {
@@ -86,7 +86,7 @@ export function SettingsModal({ onClose, onChanged }: Props) {
       setConfirmScope(null);
       await load();
       setNotice(res.message);
-      await onChanged(res.message);
+      await onChanged(res.message, scope);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to reset cache");
     } finally {

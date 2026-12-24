@@ -676,7 +676,11 @@ export default function App() {
       {showSettingsModal && (
         <SettingsModal
           onClose={() => setShowSettingsModal(false)}
-          onChanged={async (msg) => {
+          onChanged={async (msg, clearedScope) => {
+            if (clearedScope) {
+              setBattlesByKey({});
+              setDrift(null);
+            }
             await refreshMeta();
             showToast(msg);
           }}

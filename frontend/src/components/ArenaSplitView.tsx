@@ -115,6 +115,8 @@ export function ArenaSplitView({
   const isEquivalentDiffToken = (ref: string, hyp: string, normalizedMatches: string[]): boolean => {
     const r = ref.trim();
     const h = hyp.trim();
+    // Ignore pure whitespace differences (e.g. "080 12345678" -> "08012345678", "sbin0001234" -> "sbi n0001234")
+    if (r && h && r.replace(/\s+/g, "").toLowerCase() === h.replace(/\s+/g, "").toLowerCase()) return true;
     // 24h -> 12h hour token (e.g. "17" -> "5" when 17:45 was normalized to 5:45)
     if (/^\d{1,2}$/.test(r) && /^\d{1,2}$/.test(h)) {
       const rn = Number(r);
@@ -132,7 +134,12 @@ export function ArenaSplitView({
 
   const renderCard = (side: SideResult, slotLabel: string, showDeltas: boolean) => {
     const isBeta = side.side === "beta";
-    const sideImprov = isBeta ? prismImprov : basePrismImprov;
+    const sttFailed = (side.stt.http_status ?? 200) >= 400 || !side.stt.transcript.trim();
+    const rawSideImprov = isBeta ? prismImprov : basePrismImprov;
+    const rawSideImprovProb = isBeta ? prismImprovProb : basePrismImprovProb;
+    // Never award GOOD IMPROV on failed/empty STT or low-confidence (<50%) Prism splits!
+    const sideImprov =
+      !sttFailed && rawSideImprov && rawSideImprovProb >= 50 ? rawSideImprov : undefined;
     const accent = blindHidden ? "#94a3b8" : isBeta ? "#FF6B2B" : "#38BDF8";
     const borderClass = blindHidden
       ? "border-arcade-border"
@@ -269,7 +276,14 @@ export function ArenaSplitView({
           </div>
 
           <div className="flex flex-wrap gap-1 text-xs leading-relaxed">
-            {side.text_eval.word_diff.length === 0 ? (
+            {sttFailed ? (
+              <div className="w-full rounded border border-amber-500/50 bg-amber-950/35 px-2.5 py-2 font-mono text-[11px] text-amber-200">
+                <strong>STT unavailable (HTTP {side.stt.http_status ?? "err"})</strong>
+                {side.dsp.duration_sec > 30
+                  ? ` — audio is ${side.dsp.duration_sec.toFixed(1)}s, which exceeds Saaras v4 sync REST's 30s limit. Audio itself is intact — click Play to listen!`
+                  : " — transcript could not be evaluated. Click Play to listen directly."}
+              </div>
+            ) : side.text_eval.word_diff.length === 0 ? (
               <span className="italic text-slate-500">No transcript returned.</span>
             ) : (
               side.text_eval.word_diff.map((tok, i) => {
@@ -335,12 +349,12 @@ export function ArenaSplitView({
               Accepted spoken normalizations: {side.text_eval.normalized_matches.join(", ")}
             </div>
           )}
-          {side.text_eval.missing_entities.length > 0 && (
+          {!sttFailed && side.text_eval.missing_entities.length > 0 && (
             <div className="mt-2 font-mono text-[10px] text-red-300">
               Missing entities: {side.text_eval.missing_entities.join(", ")}
             </div>
           )}
-          {side.text_eval.leaked_tags.length > 0 && (
+          {!sttFailed && side.text_eval.leaked_tags.length > 0 && (
             <div className="mt-1 font-mono text-[10px] text-amber-300">
               Leaked tags spoken aloud: {side.text_eval.leaked_tags.join(", ")}
             </div>
@@ -601,24 +615,47 @@ export function ArenaSplitView({
               {(prismImprov || basePrismImprov) && (
                 <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {[
-                    { label: "BASELINE", data: basePrismImprov, prob: basePrismImprovProb },
-                    { label: "BETA (v4-pro)", data: prismImprov, prob: prismImprovProb },
-                  ].map(({ label, data, prob }) =>
-                    data ? (
-                      <div
-                        key={label}
-                        className={`flex flex-wrap items-center justify-between gap-2 rounded-md border px-2.5 py-2 font-mono text-[11px] ${
-                          data.choice === "GOOD_IMPROVISATION" || data.choice === "EXACT_MATCH"
-                            ? "border-emerald-400/60 bg-emerald-500/15 text-emerald-200"
-                            : data.choice === "MINOR_DRIFT"
-                            ? "border-amber-400/50 bg-amber-500/10 text-amber-200"
-                            : "border-red-400/50 bg-red-500/10 text-red-200"
-                        }`}
-                      >
+                    { label: "BASELINE", data: basePrismImprov, prob: basePrismImprovProb, sideObj: battle.baseline },
+                    { label: "BETA (v4-pro)", data: prismImprov, prob: prismImprovProb, sideObj: battle.beta },
+                  ].map(({ label, data, prob, sideObj }) => {
+                    const failedStt = (sideObj.stt.http_status ?? 200) >= 400 || !sideObj.stt.transcript.trim();
+                    if (failedStt) {
+                      return (
+                        <div
+                          key={label}
+                          className="rounded-md border border-amber-400/50 bg-amber-500/10 px-2.5 py-2 font-mono text-[11px] text-amber-200"
+                        >
+                          {label} IMPROV: <b>NOT EVALUABLE</b> (STT HTTP {sideObj.stt.http_status ?? "err"}
+                          {sideObj.dsp.duration_sec > 30 ? ` · ${sideObj.dsp.duration_sec.toFixed(1)}s > 30s limit` : ""})
+                        </div>
+                      );
+                    }
+                    if (!data) {
+                      return (
+                        <div
+                          key={label}
+                          className="rounded-md border border-arcade-border bg-arcade-deep px-2.5 py-2 font-mono text-[10px] text-slate-400"
+                        >
+                          {label} IMPROV: re-run battle to evaluate with Prism
+                        </div>
+                      );
+                    }
+                    const lowConf = prob < 50;
+                    const cls = lowConf
+                      ? "border-slate-500/50 bg-slate-800/40 text-slate-200"
+                      : data.choice === "GOOD_IMPROVISATION" || data.choice === "EXACT_MATCH"
+                      ? "border-emerald-400/60 bg-emerald-500/15 text-emerald-200"
+                      : data.choice === "MINOR_DRIFT"
+                      ? "border-amber-400/50 bg-amber-500/10 text-amber-200"
+                      : "border-red-400/50 bg-red-500/10 text-red-200";
+                    return (
+                      <div key={label} className={`flex flex-wrap items-center justify-between gap-2 rounded-md border px-2.5 py-2 font-mono text-[11px] ${cls}`}>
                         <span>
                           {label} IMPROV:{" "}
                           <b className="font-bold">
-                            {data.choice === "GOOD_IMPROVISATION"
+                            {lowConf
+                              ? `UNCERTAIN (${data.choice.replace(/_/g, " ")})`
+                              : data.choice === "GOOD_IMPROVISATION"
                               ? "GOOD IMPROVISATION ✓"
                               : data.choice === "EXACT_MATCH"
                               ? "EXACT MATCH ✓"
@@ -627,15 +664,8 @@ export function ArenaSplitView({
                           <span className="opacity-80">({prob.toFixed(1)}%)</span>
                         </span>
                       </div>
-                    ) : (
-                      <div
-                        key={label}
-                        className="rounded-md border border-arcade-border bg-arcade-deep px-2.5 py-2 font-mono text-[10px] text-slate-400"
-                      >
-                        {label} IMPROV: re-run battle to evaluate with Prism
-                      </div>
-                    )
-                  )}
+                    );
+                  })}
                 </div>
               )}
             </div>

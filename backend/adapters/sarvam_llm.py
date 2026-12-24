@@ -12,6 +12,33 @@ from backend.adapters.base import parse_json_safe, sanitize_headers
 from backend.config import Settings
 from backend.core.cache import CacheAndLedger, compute_cache_key
 
+_TIER_SPECS: dict[int, dict[str, Any]] = {
+    1: {
+        "label": "Tier 1 — Clean & Simple",
+        "max_chars": 115,
+        "guidance": (
+            "DIFFICULTY TIER 1 (CLEAN): Write ONE short, clean, natural sentence (under ~110 chars, easy ~5-8s speech). "
+            "Include only 1-2 simple target elements (no dense overload, no extreme chaos)."
+        ),
+    },
+    2: {
+        "label": "Tier 2 — Realistic Indian Chaos",
+        "max_chars": 195,
+        "guidance": (
+            "DIFFICULTY TIER 2 (REALISTIC CHAOS): Write 1-2 realistic, moderately tricky sentences (under ~190 chars, ~10-16s speech). "
+            "Combine natural mid-sentence complexity, multiple target entities/tags, or punctuation pauses."
+        ),
+    },
+    3: {
+        "label": "Tier 3 — Adversarial Limit-Break",
+        "max_chars": 300,
+        "guidance": (
+            "DIFFICULTY TIER 3 (ADVERSARIAL): Write a high-difficulty stress-test utterance pushing edge cases to the limit "
+            "(dense entities, rapid switches/mood whiplash, rare tags, or punctuation traps), staying concise enough to speak under ~26 seconds."
+        ),
+    },
+}
+
 CHAOS_PRESETS: dict[str, dict[str, str]] = {
     "code_mix": {
         "label": "Mixed Scripts + Slang",
@@ -114,6 +141,8 @@ class SarvamLLMGenerator:
         *,
         chaos_type: str = "random",
         language_code: str = "hi-IN",
+        chaos_tier: int | None = None,
+        boss_name: str | None = None,
         custom_hint: str = "",
         model: str | None = None,
         temperature: float = 0.9,
@@ -126,6 +155,16 @@ class SarvamLLMGenerator:
             else selected_type
         )
         preset_info = CHAOS_PRESETS[effective_preset]
+        tier_spec = _TIER_SPECS.get(chaos_tier) if chaos_tier in _TIER_SPECS else None
+        effective_max_chars = (
+            min(max_chars, int(tier_spec["max_chars"]))
+            if tier_spec is not None
+            else max_chars
+        )
+        # Special case: Boss 5 Tier 1 targets micro-utterances (1-3 words)
+        boss5_t1 = (selected_type == "adversarial_weird" and chaos_tier == 1)
+        if boss5_t1:
+            effective_max_chars = 35
         resolved_model = model or self.settings.sarvam_llm_model
         nonce = uuid.uuid4().hex[:8]
         endpoint = "/v2/chat/completions"
@@ -144,10 +183,18 @@ class SarvamLLMGenerator:
         )
         user_parts = [
             f"Target language_code: {language_code}.",
-            f"Task ({preset_info['label']}): {preset_info['instruction']}",
-            f"Keep strictly under {max_chars} characters total (including any tags/code).",
-            f"Creativity seed: {nonce}.",
         ]
+        if boss_name:
+            user_parts.append(f"Arena context: {boss_name}.")
+        user_parts.append(f"Category ({preset_info['label']}): {preset_info['instruction']}")
+        if boss5_t1:
+            user_parts.append(
+                "DIFFICULTY TIER 1 (MICRO UTTERANCE): Output ONLY 1-3 words (e.g., a crisp confirmation, short currency amount, or quick question) to test short-clip cutoff/drag."
+            )
+        elif tier_spec:
+            user_parts.append(str(tier_spec["guidance"]))
+        user_parts.append(f"Keep strictly under {effective_max_chars} characters total (including any tags/code).")
+        user_parts.append(f"Creativity seed: {nonce}.")
         if custom_hint.strip():
             user_parts.append(f"User direction: {custom_hint.strip()}")
 
@@ -170,7 +217,9 @@ class SarvamLLMGenerator:
         if is_mock:
             sample = random.choice(_MOCK_SAMPLES.get(effective_preset, _MOCK_SAMPLES["code_mix"]))
             if custom_hint.strip():
-                sample = _clean_output(f"{sample} [{custom_hint.strip()[:40]}]", max_chars=max_chars, strip_ssml=True)
+                sample = _clean_output(f"{sample} [{custom_hint.strip()[:40]}]", max_chars=effective_max_chars, strip_ssml=True)
+            else:
+                sample = _clean_output(sample, max_chars=effective_max_chars, strip_ssml=True)
             entry = await self.cache.store(
                 cache_key=cache_key,
                 product="llm",
@@ -217,7 +266,7 @@ class SarvamLLMGenerator:
             if choices:
                 msg = (choices[0].get("message") or {})
                 strip_ssml = effective_preset != "adversarial_weird"
-                generated = _clean_output(str(msg.get("content") or ""), max_chars=max_chars, strip_ssml=strip_ssml)
+                generated = _clean_output(str(msg.get("content") or ""), max_chars=effective_max_chars, strip_ssml=strip_ssml)
 
         await self.cache.store(
             cache_key=cache_key,

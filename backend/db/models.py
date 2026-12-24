@@ -48,10 +48,12 @@ class DriftFeedbackRequest(BaseModel):
 class GeneratePromptRequest(BaseModel):
     chaos_type: Literal["code_mix", "numbers_codes", "expressive_tags", "code_tech", "adversarial_weird", "random"] = "random"
     language_code: str = "hi-IN"
+    chaos_tier: int | None = Field(default=None, ge=1, le=3)
+    boss_name: str | None = Field(default=None, max_length=120)
     custom_hint: str = Field(default="", max_length=300)
     model: Literal["sarvam-105b-conversations", "sarvam-105b"] = "sarvam-105b-conversations"
     temperature: float = Field(default=0.95, ge=0.0, le=2.0)
-    max_chars: int = Field(default=420, ge=60, le=490)
+    max_chars: int = Field(default=420, ge=40, le=490)
 
 
 class ExportFeedbackRequest(BaseModel):

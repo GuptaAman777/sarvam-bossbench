@@ -180,9 +180,11 @@ export default function App() {
       const res = await api.generatePrompt({
         chaos_type: mappedType,
         language_code: activeView === "sandbox" ? sandboxLang : currentCase?.language_code || "hi-IN",
+        chaos_tier: activeView === "sandbox" ? undefined : activeTier,
+        boss_name: activeView === "sandbox" ? "Custom Sandbox" : `${currentBoss?.name ?? activeView} (${currentCase?.label ?? ""})`,
         custom_hint: activeView === "sandbox" ? chaosHint : "",
         model: chaosModel,
-        max_chars: 420,
+        max_chars: 320,
       });
       setPromptText(res.text);
       if (activeView === "sandbox") setSandboxText(res.text);

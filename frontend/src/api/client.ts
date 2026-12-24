@@ -164,6 +164,8 @@ export const api = {
   generatePrompt: (body: {
     chaos_type: "code_mix" | "numbers_codes" | "expressive_tags" | "code_tech" | "adversarial_weird" | "random";
     language_code: string;
+    chaos_tier?: 1 | 2 | 3;
+    boss_name?: string;
     custom_hint?: string;
     model?: "sarvam-105b-conversations" | "sarvam-105b";
     temperature?: number;

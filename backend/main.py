@@ -675,6 +675,8 @@ async def generate_prompt(req: GeneratePromptRequest) -> dict[str, Any]:
         return await gen.generate_chaos_prompt(
             chaos_type=req.chaos_type,
             language_code=req.language_code,
+            chaos_tier=req.chaos_tier,
+            boss_name=req.boss_name,
             custom_hint=req.custom_hint,
             model=req.model,
             temperature=req.temperature,

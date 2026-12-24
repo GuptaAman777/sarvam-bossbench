@@ -8,6 +8,7 @@ import { BurstHeatmap } from "./components/BurstHeatmap";
 import { DriftLoopChart } from "./components/DriftLoopChart";
 import { ExportFeedbackModal } from "./components/ExportFeedbackModal";
 import { HeaderHUD } from "./components/HeaderHUD";
+import { LangSweepView } from "./components/LangSweepView";
 import { SettingsModal } from "./components/SettingsModal";
 import type {
   ActiveView,
@@ -17,6 +18,7 @@ import type {
   BurstRunResponse,
   DriftRunResponse,
   HealthResponse,
+  LangSweepResponse,
   SideResult,
 } from "./types";
 
@@ -48,6 +50,8 @@ export default function App() {
   const [battlesByKey, setBattlesByKey] = useState<Record<string, BattleRunResponse>>({});
   const [drift, setDrift] = useState<DriftRunResponse | null>(null);
   const [burst, setBurst] = useState<BurstRunResponse | null>(null);
+  const [langSweep, setLangSweep] = useState<LangSweepResponse | null>(null);
+  const [sweepRunning, setSweepRunning] = useState<string | null>(null);
 
   const [running, setRunning] = useState(false);
   const [triaging, setTriaging] = useState(false);
@@ -78,6 +82,7 @@ export default function App() {
     api.getLatestBurst().then((res) => {
       if (res.burst) setBurst(res.burst);
     }).catch(() => {});
+    api.getLangSweep().then((res) => setLangSweep(res)).catch(() => {});
   }, [refreshMeta]);
 
   const currentBoss = bosses.find((b) => b.id === activeView) ?? null;
@@ -269,6 +274,33 @@ export default function App() {
       audio_path: bLast?.audio_path || null,
       dsp_snapshot: { case_id: drift.case_id, beta_hops: drift.beta.hops.length },
     });
+  };
+
+  const handleRunLangSweep = async (languageCode?: string) => {
+    setError(null);
+    setSweepRunning(languageCode || "ALL");
+    try {
+      const res = await api.runLangSweep(languageCode ? { language_codes: [languageCode] } : {});
+      setLangSweep(res);
+      await refreshMeta();
+      const errCount = res.errors?.length ?? 0;
+      showToast(
+        errCount > 0
+          ? `Sweep finished with ${errCount} error(s): ${res.errors!.map((e) => e.language_code).join(", ")}`
+          : `Completed ${res.completed?.length ?? 0} language(s)!`
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Language sweep failed");
+    } finally {
+      setSweepRunning(null);
+    }
+  };
+
+  const handleSaveLangComment = async (languageCode: string, comment: string) => {
+    await api.saveLangSweepComment(languageCode, comment);
+    const updated = await api.getLangSweep();
+    setLangSweep(updated);
+    showToast(`Saved ${languageCode} note.`);
   };
 
   const handleRunBurst = async (opts: { model_target: "beta" | "baseline"; concurrency: number; text: string; use_stream: boolean }) => {
@@ -531,6 +563,7 @@ export default function App() {
           activeView={activeView}
           activeTier={activeTier}
           bugsCount={bugs.length}
+          langSweepDone={langSweep?.languages.filter((l) => l.result !== null).length ?? 0}
           onSelectView={setActiveView}
           onSelectTier={handleSelectTier}
         />
@@ -547,7 +580,15 @@ export default function App() {
             </div>
           )}
 
-          {activeView === "boss_4_drift" ? (
+          {activeView === "lang_sweep" ? (
+            <LangSweepView
+              data={langSweep}
+              runningCode={sweepRunning}
+              onRunAll={() => handleRunLangSweep()}
+              onRunOne={(code) => handleRunLangSweep(code)}
+              onSaveComment={handleSaveLangComment}
+            />
+          ) : activeView === "boss_4_drift" ? (
             <DriftLoopChart
               cases={bosses.find((b) => b.id === "boss_4_drift")?.cases ?? []}
               activeCaseId={driftCaseId}
@@ -701,6 +742,7 @@ export default function App() {
             if (clearedScope) {
               setBattlesByKey({});
               setDrift(null);
+              api.getLangSweep().then((res) => setLangSweep(res)).catch(() => {});
             }
             api.getSettings().then((s) => {
               if (s.sarvam_llm_model) setChaosModel(s.sarvam_llm_model);

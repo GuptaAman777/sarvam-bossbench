@@ -1,6 +1,7 @@
 import {
   Activity,
   Bug,
+  Globe,
   Hash,
   Languages,
   PhoneCall,
@@ -15,6 +16,7 @@ interface Props {
   activeView: ActiveView;
   activeTier: 1 | 2 | 3;
   bugsCount: number;
+  langSweepDone: number;
   onSelectView: (view: ActiveView) => void;
   onSelectTier: (tier: 1 | 2 | 3) => void;
 }
@@ -32,6 +34,7 @@ export function BossSidebar({
   activeView,
   activeTier,
   bugsCount,
+  langSweepDone,
   onSelectView,
   onSelectTier,
 }: Props) {
@@ -130,6 +133,26 @@ export function BossSidebar({
       </div>
 
       {/* Special Views */}
+      <button
+        onClick={() => onSelectView("lang_sweep")}
+        className={`flex items-center justify-between rounded-lg border px-3 py-2.5 text-left transition ${
+          activeView === "lang_sweep"
+            ? "border-arcade-cyan bg-arcade-cardAlt text-white arcade-glow-cyan"
+            : "border-arcade-border bg-arcade-card text-slate-200 hover:border-slate-500"
+        }`}
+      >
+        <div className="flex items-center gap-2.5">
+          <Globe className="h-4 w-4 text-arcade-cyan" />
+          <div>
+            <div className="font-mono text-xs font-bold">11-LANG SWEEP</div>
+            <div className="text-[11px] text-slate-400">Heatmap incl. od-IN Odia</div>
+          </div>
+        </div>
+        <span className="rounded bg-arcade-cyan/20 px-2 py-0.5 font-mono text-[10px] font-bold text-arcade-cyan">
+          {langSweepDone}/11
+        </span>
+      </button>
+
       <button
         onClick={() => onSelectView("sandbox")}
         className={`flex items-center justify-between rounded-lg border px-3 py-2.5 text-left transition ${

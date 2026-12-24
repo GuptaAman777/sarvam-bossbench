@@ -1,0 +1,104 @@
+{
+  "schema_source": "docs/SCHEMA_NOTES.md (exact 11 Bulbul BCP-47 codes, incl. od-IN for Odia)",
+  "languages": [
+    {
+      "language_code": "hi-IN",
+      "name": "Hindi",
+      "native_name": "हिन्दी",
+      "beta_speaker": "shubh_enhi_companion",
+      "baseline_speaker": "shubh_enhi_ads",
+      "text": "नमस्ते! आपका order 4821 confirm हो गया है। कुल राशि ₹1,250 है।",
+      "invariants": ["4821", "1250"]
+    },
+    {
+      "language_code": "en-IN",
+      "name": "English (India)",
+      "native_name": "English",
+      "beta_speaker": "aparna_en_companion",
+      "baseline_speaker": "simran_en_customer",
+      "text": "Hello! Your order 4821 is confirmed. The total bill is ₹1,250 today.",
+      "invariants": ["4821", "1250"]
+    },
+    {
+      "language_code": "bn-IN",
+      "name": "Bengali",
+      "native_name": "বাংলা",
+      "beta_speaker": "bimal_bn_suspense",
+      "baseline_speaker": "shubh_enhi_ads",
+      "text": "নমস্কার! আপনার অর্ডার 4821 নিশ্চিত হয়েছে। মোট বিল 1250 টাকা।",
+      "invariants": ["4821", "1250"]
+    },
+    {
+      "language_code": "ta-IN",
+      "name": "Tamil",
+      "native_name": "தமிழ்",
+      "beta_speaker": "gokul_ta_narration",
+      "baseline_speaker": "simran_en_customer",
+      "text": "வணக்கம்! உங்கள் ஆர்டர் 4821 உறுதி செய்யப்பட்டது. மொத்த தொகை 1250 ரூபாய்.",
+      "invariants": ["4821", "1250"]
+    },
+    {
+      "language_code": "te-IN",
+      "name": "Telugu",
+      "native_name": "తెలుగు",
+      "beta_speaker": "kavitha_te_narration",
+      "baseline_speaker": "shubh_enhi_ads",
+      "text": "నమస్కారం! మీ ఆర్డర్ 4821 నిర్ధారించబడింది. మొత్తం బిల్లు 1250 రూపాయలు.",
+      "invariants": ["4821", "1250"]
+    },
+    {
+      "language_code": "gu-IN",
+      "name": "Gujarati",
+      "native_name": "ગુજરાતી",
+      "beta_speaker": "aparna_en_companion",
+      "baseline_speaker": "shubh_enhi_ads",
+      "text": "નમસ્તે! તમારો ઓર્ડર 4821 કન્ફર્મ થયો છે. કુલ બિલ 1250 રૂપિયા છે.",
+      "invariants": ["4821", "1250"]
+    },
+    {
+      "language_code": "kn-IN",
+      "name": "Kannada",
+      "native_name": "ಕನ್ನಡ",
+      "beta_speaker": "suchitra_kn_narration",
+      "baseline_speaker": "shubh_enhi_ads",
+      "text": "ನಮಸ್ಕಾರ! ನಿಮ್ಮ ಆರ್ಡರ್ 4821 ದೃಢೀಕರಿಸಲಾಗಿದೆ. ಒಟ್ಟು ಬಿಲ್ 1250 ರೂಪಾಯಿ.",
+      "invariants": ["4821", "1250"]
+    },
+    {
+      "language_code": "ml-IN",
+      "name": "Malayalam",
+      "native_name": "മലയാളം",
+      "beta_speaker": "aparna_en_companion",
+      "baseline_speaker": "shubh_enhi_ads",
+      "text": "നമസ്കാരം! നിങ്ങളുടെ ഓർഡർ 4821 സ്ഥിരീകരിച്ചു. ആകെ തുക 1250 രൂപയാണ്.",
+      "invariants": ["4821", "1250"]
+    },
+    {
+      "language_code": "mr-IN",
+      "name": "Marathi",
+      "native_name": "मराठी",
+      "beta_speaker": "mrunal_mr_narration",
+      "baseline_speaker": "shubh_enhi_ads",
+      "text": "नमस्कार! तुमची ऑर्डर 4821 कन्फर्म झाली आहे. एकूण रक्कम 1250 रुपये आहे.",
+      "invariants": ["4821", "1250"]
+    },
+    {
+      "language_code": "pa-IN",
+      "name": "Punjabi",
+      "native_name": "ਪੰਜਾਬੀ",
+      "beta_speaker": "harpreet_pa_narration",
+      "baseline_speaker": "shubh_enhi_ads",
+      "text": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਤੁਹਾਡਾ ਆਰਡਰ 4821 ਪੱਕਾ ਹੋ ਗਿਆ ਹੈ। ਕੁੱਲ ਬਿੱਲ 1250 ਰੁਪਏ ਹੈ।",
+      "invariants": ["4821", "1250"]
+    },
+    {
+      "language_code": "od-IN",
+      "name": "Odia",
+      "native_name": "ଓଡ଼ିଆ",
+      "beta_speaker": "aparna_en_companion",
+      "baseline_speaker": "shubh_enhi_ads",
+      "text": "ନମସ୍କାର! ଆପଣଙ୍କ ଅର୍ଡର 4821 ନିଶ୍ଚିତ ହୋଇଛି। ମୋଟ ବିଲ 1250 ଟଙ୍କା ଅଟେ।",
+      "invariants": ["4821", "1250"]
+    }
+  ]
+}

@@ -307,5 +307,39 @@ export type ActiveView =
   | "boss_3_expressive"
   | "boss_4_drift"
   | "boss_5_boundary"
+  | "lang_sweep"
   | "sandbox"
   | "bugs";
+
+export interface LangSweepResult {
+  language_code: string;
+  label: string;
+  input_text: string;
+  beta: SideResult;
+  baseline: SideResult;
+  winner: "beta" | "baseline" | "tie" | "both_fail";
+  user_comment: string;
+  created_at: string;
+  audio_available: boolean;
+}
+
+export interface LangSweepItem {
+  language_code: string;
+  name: string;
+  native_name: string;
+  beta_speaker: string;
+  baseline_speaker: string;
+  text: string;
+  invariants: string[];
+  result: LangSweepResult | null;
+}
+
+export interface LangSweepResponse {
+  beta_model: string;
+  baseline_model: string;
+  stt_model: string;
+  dry_run: boolean;
+  languages: LangSweepItem[];
+  completed?: string[];
+  errors?: Array<{ language_code: string; error: string }>;
+}

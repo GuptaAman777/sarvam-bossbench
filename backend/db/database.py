@@ -82,6 +82,17 @@ CREATE TABLE IF NOT EXISTS drift_sessions (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS lang_sweep_runs (
+    language_code TEXT PRIMARY KEY,
+    label TEXT NOT NULL,
+    input_text TEXT NOT NULL,
+    beta_metrics_json TEXT NOT NULL,
+    baseline_metrics_json TEXT NOT NULL,
+    winner TEXT NOT NULL,
+    user_comment TEXT DEFAULT '',
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS bug_tickets (
     id TEXT PRIMARY KEY,
     battle_run_id TEXT,

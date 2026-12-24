@@ -1,0 +1,318 @@
+import { useState } from "react";
+import { ChevronDown, ChevronUp, Globe, MessageSquare, Play, Save } from "lucide-react";
+import type { LangSweepItem, LangSweepResponse } from "../types";
+import { WaveformPlayer } from "./WaveformPlayer";
+
+interface Props {
+  data: LangSweepResponse | null;
+  runningCode: string | null; // "ALL" | language_code | null
+  onRunAll: () => void;
+  onRunOne: (languageCode: string) => void;
+  onSaveComment: (languageCode: string, comment: string) => Promise<void>;
+}
+
+function werTone(wer: number): string {
+  const pct = wer * 100;
+  if (pct <= 12) return "bg-emerald-500/20 text-emerald-300 border-emerald-400/40";
+  if (pct <= 35) return "bg-amber-500/20 text-amber-200 border-amber-400/40";
+  return "bg-red-500/20 text-red-300 border-red-400/40";
+}
+
+export function LangSweepView({ data, runningCode, onRunAll, onRunOne, onSaveComment }: Props) {
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [savingCode, setSavingCode] = useState<string | null>(null);
+  const [savedCode, setSavedCode] = useState<string | null>(null);
+
+  const items = data?.languages ?? [];
+  const tested = items.filter((l) => l.result !== null);
+
+  const betaWers = tested.map((l) => (l.result?.beta.text_eval.wer ?? 0) * 100);
+  const baseWers = tested.map((l) => (l.result?.baseline.text_eval.wer ?? 0) * 100);
+  const betaTtfas = tested.map((l) => l.result?.beta.dsp.ttfa_ms ?? 0);
+  const baseTtfas = tested.map((l) => l.result?.baseline.dsp.ttfa_ms ?? 0);
+  const betaWins = tested.filter((l) => l.result?.winner === "beta").length;
+
+  const mean = (arr: number[]) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null);
+  const bWerAvg = mean(betaWers);
+  const sWerAvg = mean(baseWers);
+  const bTtfaAvg = mean(betaTtfas);
+  const sTtfaAvg = mean(baseTtfas);
+
+  const toggleExpand = (item: LangSweepItem) => {
+    const code = item.language_code;
+    if (expanded === code) {
+      setExpanded(null);
+    } else {
+      setExpanded(code);
+      if (drafts[code] === undefined) {
+        setDrafts((prev) => ({ ...prev, [code]: item.result?.user_comment || "" }));
+      }
+    }
+  };
+
+  const handleSave = async (code: string) => {
+    setSavingCode(code);
+    try {
+      await onSaveComment(code, drafts[code] ?? "");
+      setSavedCode(code);
+      setTimeout(() => setSavedCode(null), 2000);
+    } finally {
+      setSavingCode(null);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* Header Card */}
+      <div className="rounded-lg border border-arcade-border bg-arcade-card p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="inline-flex items-center gap-2 font-pixel text-xs text-white sm:text-sm">
+              <Globe className="h-4 w-4 text-arcade-cyan" />
+              11-LANGUAGE SWEEP (INCL. od-IN)
+            </h2>
+            <p className="mt-1 text-xs text-slate-400">
+              Benchmarks <code className="text-arcade-orange">{data?.beta_model ?? "bulbul:v4-pro"}</code> vs{" "}
+              <code className="text-arcade-cyan">{data?.baseline_model ?? "bulbul:v4-flash"}</code> across all 11 supported Indian languages using{" "}
+              <code className="text-slate-200">saaras:v4</code> native-script transcription. Runs sequentially (2 in-flight max) to avoid 429 rate limits.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={runningCode !== null}
+            onClick={onRunAll}
+            className="inline-flex items-center gap-1.5 rounded-md bg-arcade-orange px-4 py-2 font-mono text-xs font-bold text-slate-950 transition hover:bg-orange-400 disabled:opacity-50 arcade-glow-orange"
+          >
+            <Play className="h-3.5 w-3.5 fill-current" />
+            {runningCode === "ALL" ? "SWEEPING 11 LANGS..." : `RUN ALL 11 (${tested.length}/11 DONE)`}
+          </button>
+        </div>
+
+        {/* Summary KPI Strip */}
+        <div className="mt-4 grid grid-cols-2 gap-2 font-mono text-xs sm:grid-cols-5">
+          <div className="rounded border border-arcade-border bg-arcade-deep p-2.5">
+            <div className="text-[10px] text-slate-400">TESTED</div>
+            <div className="mt-0.5 text-sm font-bold text-white">{tested.length} / {items.length || 11}</div>
+          </div>
+          <div className="rounded border border-arcade-border bg-arcade-deep p-2.5">
+            <div className="text-[10px] text-arcade-orange">PRO MEAN WER</div>
+            <div className="mt-0.5 text-sm font-bold text-white">
+              {bWerAvg !== null ? `${bWerAvg.toFixed(1)}%` : "—"}
+            </div>
+          </div>
+          <div className="rounded border border-arcade-border bg-arcade-deep p-2.5">
+            <div className="text-[10px] text-arcade-cyan">BASE MEAN WER</div>
+            <div className="mt-0.5 text-sm font-bold text-white">
+              {sWerAvg !== null ? `${sWerAvg.toFixed(1)}%` : "—"}
+            </div>
+          </div>
+          <div className="rounded border border-arcade-border bg-arcade-deep p-2.5">
+            <div className="text-[10px] text-slate-400">MEAN TTFA (PRO / BASE)</div>
+            <div className="mt-0.5 text-xs font-bold text-white">
+              {bTtfaAvg !== null ? `${Math.round(bTtfaAvg)}ms` : "—"} / {sTtfaAvg !== null ? `${Math.round(sTtfaAvg)}ms` : "—"}
+            </div>
+          </div>
+          <div className="rounded border border-arcade-border bg-arcade-deep p-2.5">
+            <div className="text-[10px] text-slate-400">PRO AUTO WINS</div>
+            <div className="mt-0.5 text-sm font-bold text-emerald-300">
+              {tested.length ? `${betaWins} / ${tested.length}` : "—"}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {runningCode === "ALL" && (
+        <div className="flex flex-col items-center gap-2 rounded-lg border border-arcade-cyan/50 bg-arcade-card p-5">
+          <div className="flex h-10 items-center gap-[4px]">
+            {Array.from({ length: 24 }).map((_, i) => (
+              <span
+                key={i}
+                className="wave-bar h-8 w-[4px] rounded-full"
+                style={{
+                  backgroundColor: i % 2 === 0 ? "#FF6B2B" : "#38BDF8",
+                  animationDelay: `${(i % 10) * 75}ms`,
+                }}
+              />
+            ))}
+          </div>
+          <span className="animate-pulse font-mono text-xs text-slate-200">
+            Running 11-language native-script sweep (44 calls max, cached rows are free)...
+          </span>
+        </div>
+      )}
+
+      {/* Heatmap Rows */}
+      <div className="flex flex-col gap-2">
+        {items.map((item) => {
+          const r = item.result;
+          const isRowRunning = runningCode === item.language_code;
+          const isOpen = expanded === item.language_code;
+          const draftVal = drafts[item.language_code] ?? r?.user_comment ?? "";
+
+          return (
+            <div
+              key={item.language_code}
+              className="overflow-hidden rounded-lg border border-arcade-border bg-arcade-card"
+            >
+              <div className="grid grid-cols-1 items-center gap-2 px-3.5 py-2.5 sm:grid-cols-[190px_1fr_1fr_auto]">
+                {/* Language Info */}
+                <button
+                  type="button"
+                  onClick={() => r && toggleExpand(item)}
+                  className={`flex items-center gap-2 text-left ${r ? "cursor-pointer" : "cursor-default"}`}
+                >
+                  <span className="w-12 rounded border border-arcade-border bg-arcade-deep px-1.5 py-0.5 text-center font-mono text-[10px] font-bold text-arcade-cyan">
+                    {item.language_code}
+                  </span>
+                  <div>
+                    <div className="text-xs font-bold text-white">{item.name}</div>
+                    <div className="text-[11px] text-slate-400">{item.native_name}</div>
+                  </div>
+                </button>
+
+                {/* Baseline Cell */}
+                {r ? (
+                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+                    <span className="text-slate-500">BASE</span>
+                    <span className={`rounded border px-1.5 py-0.5 font-bold ${werTone(r.baseline.text_eval.wer)}`}>
+                      WER {(r.baseline.text_eval.wer * 100).toFixed(0)}%
+                    </span>
+                    <span className="rounded bg-arcade-deep px-1.5 py-0.5 text-slate-300">
+                      {Math.round(r.baseline.dsp.ttfa_ms)}ms
+                    </span>
+                    <span className="rounded bg-arcade-deep px-1.5 py-0.5 text-slate-300">
+                      ENT {Math.round(r.baseline.text_eval.entity_survival_rate * 100)}%
+                    </span>
+                  </div>
+                ) : (
+                  <div className="font-mono text-[10px] text-slate-500">Baseline: not run yet</div>
+                )}
+
+                {/* Beta Cell */}
+                {r ? (
+                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+                    <span className="text-arcade-orange">PRO</span>
+                    <span className={`rounded border px-1.5 py-0.5 font-bold ${werTone(r.beta.text_eval.wer)}`}>
+                      WER {(r.beta.text_eval.wer * 100).toFixed(0)}%
+                    </span>
+                    <span className="rounded bg-arcade-deep px-1.5 py-0.5 text-slate-300">
+                      {Math.round(r.beta.dsp.ttfa_ms)}ms
+                    </span>
+                    <span className="rounded bg-arcade-deep px-1.5 py-0.5 text-slate-300">
+                      ENT {Math.round(r.beta.text_eval.entity_survival_rate * 100)}%
+                    </span>
+                    {r.winner === "beta" && (
+                      <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-bold text-emerald-300">WIN</span>
+                    )}
+                    {r.beta.http_status >= 400 && (
+                      <span className="rounded bg-red-500/20 px-1.5 py-0.5 font-bold text-red-300">
+                        HTTP {r.beta.http_status}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <div className="font-mono text-[10px] text-slate-500">Pro speaker: {item.beta_speaker}</div>
+                )}
+
+                {/* Actions */}
+                <div className="flex items-center justify-end gap-1.5">
+                  <button
+                    type="button"
+                    disabled={runningCode !== null}
+                    onClick={() => onRunOne(item.language_code)}
+                    className="rounded border border-arcade-orange/60 bg-arcade-orange/15 px-2.5 py-1 font-mono text-[10px] font-bold text-orange-200 hover:bg-arcade-orange/25 disabled:opacity-50"
+                  >
+                    {isRowRunning ? "RUNNING..." : r ? "RE-RUN" : "RUN"}
+                  </button>
+                  {r && (
+                    <button
+                      type="button"
+                      onClick={() => toggleExpand(item)}
+                      className="rounded border border-arcade-border bg-arcade-deep p-1 text-slate-300 hover:text-white"
+                      title="Listen & compare"
+                    >
+                      {isOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Expanded Audio Compare & Notes */}
+              {isOpen && r && (
+                <div className="border-t border-arcade-border bg-arcade-deep/60 p-3.5">
+                  <div className="mb-3 rounded border border-arcade-border bg-arcade-bg px-3 py-2 font-mono text-xs text-slate-200">
+                    <span className="mr-2 text-[10px] text-slate-400">INPUT ({item.language_code}):</span>
+                    {r.input_text}
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    <div className="rounded border border-arcade-cyan/40 bg-arcade-card p-3">
+                      <div className="mb-1.5 font-mono text-[10px] font-bold text-arcade-cyan">
+                        BASELINE · {r.baseline.model} ({item.baseline_speaker})
+                      </div>
+                      <WaveformPlayer
+                        audioUrl={r.baseline.audio_url}
+                        peaks={r.baseline.dsp.waveform_peaks}
+                        anomalies={r.baseline.dsp.anomaly_markers}
+                        accentColor="#38BDF8"
+                        compact
+                        label={`${r.baseline.dsp.duration_sec.toFixed(2)}s · ${r.baseline.dsp.peak_dbfs.toFixed(1)}dB`}
+                      />
+                      <p className="mt-2 text-xs text-slate-300">
+                        {r.baseline.stt.transcript || "(empty transcript)"}
+                      </p>
+                    </div>
+
+                    <div className="rounded border border-arcade-orange/50 bg-arcade-card p-3">
+                      <div className="mb-1.5 font-mono text-[10px] font-bold text-arcade-orange">
+                        BETA · {r.beta.model} ({item.beta_speaker})
+                      </div>
+                      <WaveformPlayer
+                        audioUrl={r.beta.audio_url}
+                        peaks={r.beta.dsp.waveform_peaks}
+                        anomalies={r.beta.dsp.anomaly_markers}
+                        accentColor="#FF6B2B"
+                        compact
+                        label={`${r.beta.dsp.duration_sec.toFixed(2)}s · ${r.beta.dsp.peak_dbfs.toFixed(1)}dB`}
+                      />
+                      <p className="mt-2 text-xs text-slate-300">
+                        {r.beta.stt.transcript || "(empty transcript)"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                    <div className="flex flex-1 items-center gap-2 rounded border border-arcade-border bg-arcade-card px-2.5 py-1.5">
+                      <MessageSquare className="h-3.5 w-3.5 shrink-0 text-arcade-cyan" />
+                      <input
+                        value={draftVal}
+                        onChange={(e) => setDrafts((prev) => ({ ...prev, [item.language_code]: e.target.value }))}
+                        placeholder={`Listening note for ${item.name} (${item.language_code})...`}
+                        className="w-full bg-transparent text-xs text-white placeholder:text-slate-500 focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={savingCode === item.language_code}
+                      onClick={() => handleSave(item.language_code)}
+                      className="inline-flex items-center justify-center gap-1 rounded border border-arcade-cyan/70 bg-arcade-cyan/15 px-3 py-1.5 font-mono text-[11px] font-bold text-arcade-cyan hover:bg-arcade-cyan/25 disabled:opacity-50"
+                    >
+                      <Save className="h-3 w-3" />
+                      {savingCode === item.language_code
+                        ? "SAVING..."
+                        : savedCode === item.language_code
+                        ? "SAVED ✓"
+                        : "SAVE NOTE"}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

@@ -6,6 +6,7 @@ import type {
   DriftRunResponse,
   ExportFeedbackResponse,
   HealthResponse,
+  LangSweepResponse,
 } from "../types";
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
@@ -170,6 +171,17 @@ export const api = {
       deleted_audio_files: number;
       message: string;
     }>("/api/cache/reset", { method: "POST", body: JSON.stringify({ scope }) }),
+  getLangSweep: () => req<LangSweepResponse>("/api/lang-sweep"),
+  runLangSweep: (body?: { language_codes?: string[]; force_refresh?: boolean }) =>
+    req<LangSweepResponse>("/api/lang-sweep/run", {
+      method: "POST",
+      body: JSON.stringify(body ?? {}),
+    }),
+  saveLangSweepComment: (languageCode: string, comment: string) =>
+    req<{ language_code: string; user_comment: string }>(
+      `/api/lang-sweep/${encodeURIComponent(languageCode)}/comment`,
+      { method: "POST", body: JSON.stringify({ comment }) }
+    ),
   generatePrompt: (body: {
     chaos_type: "code_mix" | "numbers_codes" | "expressive_tags" | "code_tech" | "adversarial_weird" | "random";
     language_code: string;

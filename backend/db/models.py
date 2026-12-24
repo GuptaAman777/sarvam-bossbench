@@ -91,6 +91,11 @@ class CacheResetRequest(BaseModel):
     scope: Literal["voices", "all"] = "voices"
 
 
+class LangSweepRunRequest(BaseModel):
+    language_codes: list[str] | None = None
+    force_refresh: bool = False
+
+
 class DriftRunRequest(BaseModel):
     case_id: str = "b4_t1"
     text: str | None = None

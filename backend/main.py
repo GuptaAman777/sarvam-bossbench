@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from backend.adapters.sarvam_llm import CHAOS_PRESETS, SarvamLLMGenerator
 from backend.config import REPO_ROOT, get_settings
 from backend.core.cache import BudgetExceededError, utc_now_iso
+from backend.core.lang_sweep import get_lang_sweep_state, run_lang_sweep, save_lang_sweep_comment
 from backend.core.runner import BossBenchRunner
 from backend.core.triager import triage_notes_to_bugs
 from backend.db.database import init_db, open_db
@@ -29,6 +30,7 @@ from backend.db.models import (
     ExportFeedbackRequest,
     GeneratePromptRequest,
     HealthResponse,
+    LangSweepRunRequest,
     SettingsUpdateRequest,
     VoteRequest,
 )
@@ -809,3 +811,29 @@ async def reset_cache(req: CacheResetRequest) -> dict[str, Any]:
             f"Cleared {deleted_rows} cached {'voice' if req.scope == 'voices' else 'API'} entries and {deleted_files} audio file(s). Votes, notes & bug tickets preserved."
         ),
     }
+
+
+@app.get("/api/lang-sweep")
+async def api_get_lang_sweep() -> dict[str, Any]:
+    return await get_lang_sweep_state(get_settings())
+
+
+@app.post("/api/lang-sweep/run")
+async def api_run_lang_sweep(req: LangSweepRunRequest | None = None) -> dict[str, Any]:
+    body = req or LangSweepRunRequest()
+    try:
+        return await run_lang_sweep(
+            get_settings(),
+            language_codes=body.language_codes,
+            force_refresh=body.force_refresh,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/lang-sweep/{language_code}/comment")
+async def api_lang_sweep_comment(language_code: str, req: CommentRequest) -> dict[str, Any]:
+    try:
+        return await save_lang_sweep_comment(get_settings(), language_code, req.comment)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc

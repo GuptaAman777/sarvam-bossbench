@@ -532,7 +532,7 @@ export default function App() {
               className="inline-flex items-center gap-1 rounded border border-emerald-400/70 bg-emerald-500/20 px-2.5 py-1 text-[10px] font-bold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-50"
             >
               <Dices className="h-3 w-3" />
-              {generating ? "GENERATING..." : `GENERATE (${aiBtnLabel.replace(/^AI /, "")})`}
+              {generating ? "GENERATING..." : "GENERATE"}
             </button>
             <button
               type="button"
@@ -833,7 +833,11 @@ export default function App() {
                 aiLabel={aiBtnLabel}
                 battle={activeBattle}
                 onRunBattle={handleRunBattle}
-                onQuickGenerate={(hint) => handleGeneratePrompt(false, undefined, hint)}
+                onQuickGenerate={
+                  activeView === "sandbox"
+                    ? undefined
+                    : (hint) => handleGeneratePrompt(false, undefined, hint)
+                }
                 onClearAudio={handleClearBattleAudio}
                 onVote={handleVote}
                 onSaveComment={handleSaveBattleComment}

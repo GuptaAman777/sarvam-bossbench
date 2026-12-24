@@ -52,6 +52,7 @@ export default function App() {
   const [burst, setBurst] = useState<BurstRunResponse | null>(null);
   const [langSweep, setLangSweep] = useState<LangSweepResponse | null>(null);
   const [sweepRunning, setSweepRunning] = useState<string | null>(null);
+  const [sweepRunningAll, setSweepRunningAll] = useState(false);
 
   const [running, setRunning] = useState(false);
   const [triaging, setTriaging] = useState(false);
@@ -278,21 +279,48 @@ export default function App() {
 
   const handleRunLangSweep = async (languageCode?: string) => {
     setError(null);
-    setSweepRunning(languageCode || "ALL");
+    if (languageCode) {
+      setSweepRunning(languageCode);
+      try {
+        const res = await api.runLangSweep({ language_codes: [languageCode] });
+        setLangSweep(res);
+        await refreshMeta();
+        const errCount = res.errors?.length ?? 0;
+        showToast(
+          errCount > 0
+            ? `${languageCode} error: ${res.errors![0].error}`
+            : `Completed ${languageCode}!`
+        );
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Language sweep failed");
+      } finally {
+        setSweepRunning(null);
+      }
+      return;
+    }
+
+    // Run sequentially per language so EACH row animates live & updates progress bar immediately!
+    const codes = langSweep?.languages.map((l) => l.language_code) ?? [];
+    if (!codes.length) return;
+    setSweepRunningAll(true);
+    let doneCount = 0;
     try {
-      const res = await api.runLangSweep(languageCode ? { language_codes: [languageCode] } : {});
-      setLangSweep(res);
-      await refreshMeta();
-      const errCount = res.errors?.length ?? 0;
-      showToast(
-        errCount > 0
-          ? `Sweep finished with ${errCount} error(s): ${res.errors!.map((e) => e.language_code).join(", ")}`
-          : `Completed ${res.completed?.length ?? 0} language(s)!`
-      );
+      for (const code of codes) {
+        setSweepRunning(code);
+        const res = await api.runLangSweep({ language_codes: [code] });
+        setLangSweep(res);
+        doneCount += 1;
+        await refreshMeta();
+        if (res.errors && res.errors.length > 0) {
+          showToast(`${code} returned an error — continuing sweep`);
+        }
+      }
+      showToast(`11-Language Sweep complete (${doneCount}/${codes.length})!`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Language sweep failed");
+      setError(e instanceof Error ? e.message : "Language sweep stopped");
     } finally {
       setSweepRunning(null);
+      setSweepRunningAll(false);
     }
   };
 
@@ -580,10 +608,12 @@ export default function App() {
             </div>
           )}
 
+          <div key={activeView} className="anim-enter">
           {activeView === "lang_sweep" ? (
             <LangSweepView
               data={langSweep}
               runningCode={sweepRunning}
+              runningAll={sweepRunningAll}
               onRunAll={() => handleRunLangSweep()}
               onRunOne={(code) => handleRunLangSweep(code)}
               onSaveComment={handleSaveLangComment}
@@ -717,6 +747,7 @@ export default function App() {
               )}
             </div>
           )}
+          </div>
         </section>
       </main>
 

@@ -267,16 +267,20 @@ async def generate_lang_sweep_prompts(
 
     lang_list = ", ".join(f"{fx['language_code']} ({fx['name']})" for fx in fixtures)
     system_msg = (
-        "You generate short TTS QA test prompts for Sarvam Bulbul across all 11 Indian languages.\n"
+        "You generate a fair apples-to-apples TTS QA benchmark across all 11 Indian languages.\n"
         f"Languages: {lang_list}.\n"
         "Rules:\n"
-        "- Write each prompt in the target language's NATIVE script (Romanized English only for en-IN; natural English tech words allowed if relevant).\n"
-        "- Keep each prompt 1 concise sentence (under 140 characters).\n"
+        "- First invent ONE single concise test sentence (under 140 characters) matching the theme/instruction.\n"
+        "- Then translate that EXACT SAME sentence faithfully into all 11 languages so every language tests the "
+        "identical meaning, EXACT same numbers/codes/times/prices/entities (written as digits, e.g. 12301, ₹1,450, 18:30), "
+        "and the exact same emotion/sound tags (if any).\n"
+        "- Write each language in its NATIVE script (Latin script for en-IN; natural English tech/brand words allowed if relevant).\n"
+        "- Do NOT invent different scenarios, names, or numbers for different languages.\n"
         "- Do NOT use SSML/XML tags (<speak>, <break>, <lang>). If tags fit the theme, ONLY use valid bulbul:v4-pro tags: "
         "<happy>, <sad>, <angry>, <fear>, <confused>, <whisper>, <shout>, [LAUGH], [CRY], [SIGH], [COUGH].\n"
-        "- Return ONLY a valid JSON object mapping each exact BCP-47 code to its prompt string."
+        "- Return ONLY a valid JSON object mapping each exact BCP-47 code to its translated prompt string."
     )
-    user_msg = f"Theme / instruction: {theme}\nReturn JSON with all 11 keys: {json.dumps(codes)}"
+    user_msg = f"Theme / instruction: {theme}\nCreate ONE sentence and translate that exact sentence into all 11 keys: {json.dumps(codes)}"
 
     payload: dict[str, Any] = {
         "model": chosen_model,

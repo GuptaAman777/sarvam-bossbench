@@ -517,7 +517,49 @@ export function ArenaSplitView({
       )}
 
       {/* Split Screen Cards */}
-      {battle && leftSide && rightSide ? (
+      {running ? (
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          {[
+            { label: "Baseline (Public)", model: "bulbul:v4-flash", color: "#38BDF8", border: "border-arcade-cyan/50 arcade-glow-cyan", offset: 0 },
+            { label: "Challenger (Beta)", model: "bulbul:v4-pro", color: "#FF6B2B", border: "border-arcade-orange/60 arcade-glow-orange", offset: 7 },
+          ].map((card) => (
+            <div key={card.label} className={`flex flex-col gap-3 rounded-lg border bg-arcade-card p-4 ${card.border}`}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                    {blindMode ? "Identity Hidden" : card.label}
+                  </div>
+                  <div className="font-mono text-sm font-bold" style={{ color: blindMode ? "#94a3b8" : card.color }}>
+                    {blindMode ? "CHALLENGER" : card.model}
+                  </div>
+                </div>
+                <span className="animate-pulse rounded border border-arcade-border bg-arcade-deep px-2 py-0.5 font-mono text-[10px] font-bold text-slate-200">
+                  SYNTHESIZING...
+                </span>
+              </div>
+
+              <div className="flex h-[74px] items-center justify-center gap-[3px] rounded-md border border-arcade-border bg-arcade-deep px-4">
+                {Array.from({ length: 34 }).map((_, i) => (
+                  <span
+                    key={i}
+                    className="wave-bar h-11 w-[4px] rounded-full"
+                    style={{
+                      backgroundColor: blindMode ? "#94a3b8" : card.color,
+                      animationDelay: `${((i + card.offset) % 12) * 75}ms`,
+                      animationDuration: `${0.75 + ((i * 13) % 5) * 0.1}s`,
+                    }}
+                  />
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between font-mono text-[10px] text-slate-400">
+                <span>Generating audio · Running Saaras v4 STT · Prism judging</span>
+                <span className="animate-pulse" style={{ color: blindMode ? "#94a3b8" : card.color }}>● LIVE</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : battle && leftSide && rightSide ? (
         <>
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             {renderCard(leftSide, "CHALLENGER A", leftSide.side === "beta")}

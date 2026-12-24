@@ -41,3 +41,20 @@
 .arcade-glow-cyan {
   box-shadow: 0 0 24px -8px rgba(56, 189, 248, 0.3);
 }
+
+@keyframes bossWave {
+  0%,
+  100% {
+    transform: scaleY(0.22);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.wave-bar {
+  transform-origin: center;
+  animation: bossWave 0.95s ease-in-out infinite;
+}

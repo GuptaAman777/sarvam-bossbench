@@ -128,7 +128,27 @@ export function DriftLoopChart({
         </div>
       </div>
 
-      {drift && (
+      {running && (
+        <div className="flex flex-col items-center gap-3 rounded-lg border border-arcade-orange/50 bg-arcade-card p-6 arcade-glow-orange">
+          <div className="flex h-12 items-center gap-[4px]">
+            {Array.from({ length: 28 }).map((_, i) => (
+              <span
+                key={i}
+                className="wave-bar h-10 w-[4px] rounded-full"
+                style={{
+                  backgroundColor: i % 2 === 0 ? "#FF6B2B" : "#38BDF8",
+                  animationDelay: `${(i % 10) * 80}ms`,
+                }}
+              />
+            ))}
+          </div>
+          <span className="animate-pulse font-mono text-xs font-bold text-slate-200">
+            RUNNING 4-HOP TTS → SAARAS V4 STT → TTS DRIFT LOOP...
+          </span>
+        </div>
+      )}
+
+      {!running && drift && (
         <>
           {/* Quick Compare Summary + Vote & Notes */}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">

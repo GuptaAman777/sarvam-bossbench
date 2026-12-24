@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ChevronDown, Globe, MessageSquare, Play, Save } from "lucide-react";
-import type { LangSweepItem, LangSweepResponse } from "../types";
+import { AlertTriangle, ChevronDown, Globe, MessageSquare, Play, Save, Sparkles, Trash2 } from "lucide-react";
+import type { LangSweepItem, LangSweepResponse, LangSweepResult } from "../types";
 import { LoadingWave } from "./LoadingWave";
 import { WaveformPlayer } from "./WaveformPlayer";
 
@@ -8,9 +8,27 @@ interface Props {
   data: LangSweepResponse | null;
   runningCode: string | null; // active language_code | null
   runningAll: boolean;
+  aiDraftingCode?: string | null;
+  clearingCode?: string | null;
   onRunAll: () => void;
   onRunOne: (languageCode: string) => void;
   onSaveComment: (languageCode: string, comment: string) => Promise<void>;
+  onClearAudio?: (languageCode: string) => Promise<void>;
+  onAiLogError?: (languageCode: string) => Promise<void>;
+}
+
+function hasSweepError(r: LangSweepResult): boolean {
+  return (
+    r.beta.http_status >= 400 ||
+    r.baseline.http_status >= 400 ||
+    r.beta.verdict.status !== "PASS" ||
+    r.baseline.verdict.status === "FAIL" ||
+    r.beta.text_eval.wer > 0.25 ||
+    r.baseline.text_eval.wer > 0.25 ||
+    r.beta.text_eval.entity_survival_rate < 1 ||
+    r.baseline.text_eval.entity_survival_rate < 1 ||
+    r.winner === "both_fail"
+  );
 }
 
 function werTone(wer: number): string {
@@ -20,11 +38,23 @@ function werTone(wer: number): string {
   return "bg-red-500/20 text-red-300 border-red-400/40";
 }
 
-export function LangSweepView({ data, runningCode, runningAll, onRunAll, onRunOne, onSaveComment }: Props) {
+export function LangSweepView({
+  data,
+  runningCode,
+  runningAll,
+  aiDraftingCode = null,
+  clearingCode = null,
+  onRunAll,
+  onRunOne,
+  onSaveComment,
+  onClearAudio,
+  onAiLogError,
+}: Props) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [savingCode, setSavingCode] = useState<string | null>(null);
   const [savedCode, setSavedCode] = useState<string | null>(null);
+  const [confirmClearCode, setConfirmClearCode] = useState<string | null>(null);
 
   const items = data?.languages ?? [];
   const tested = items.filter((l) => l.result !== null);
@@ -250,6 +280,18 @@ export function LangSweepView({ data, runningCode, runningAll, onRunAll, onRunOn
 
                 {/* Actions */}
                 <div className="flex items-center justify-end gap-1.5">
+                  {r && hasSweepError(r) && onAiLogError && (
+                    <button
+                      type="button"
+                      disabled={aiDraftingCode !== null}
+                      onClick={() => onAiLogError(item.language_code)}
+                      title="Analyze this language error with Sarvam AI and open pre-filled bug ticket"
+                      className="arcade-btn inline-flex items-center gap-1 rounded border border-red-400/60 bg-red-500/15 px-2 py-1 font-mono text-[10px] font-bold text-red-200 hover:bg-red-500/25 disabled:opacity-50"
+                    >
+                      <Sparkles className={`h-3 w-3 ${aiDraftingCode === item.language_code ? "animate-pulse" : ""}`} />
+                      {aiDraftingCode === item.language_code ? "AI..." : "AI LOG"}
+                    </button>
+                  )}
                   <button
                     type="button"
                     disabled={runningCode !== null || runningAll}
@@ -331,7 +373,7 @@ export function LangSweepView({ data, runningCode, runningAll, onRunAll, onRunOn
                       type="button"
                       disabled={savingCode === item.language_code}
                       onClick={() => handleSave(item.language_code)}
-                      className="inline-flex items-center justify-center gap-1 rounded border border-arcade-cyan/70 bg-arcade-cyan/15 px-3 py-1.5 font-mono text-[11px] font-bold text-arcade-cyan hover:bg-arcade-cyan/25 disabled:opacity-50"
+                      className="arcade-btn inline-flex items-center justify-center gap-1 rounded border border-arcade-cyan/70 bg-arcade-cyan/15 px-3 py-1.5 font-mono text-[11px] font-bold text-arcade-cyan hover:bg-arcade-cyan/25 disabled:opacity-50"
                     >
                       <Save className="h-3 w-3" />
                       {savingCode === item.language_code
@@ -340,7 +382,68 @@ export function LangSweepView({ data, runningCode, runningAll, onRunAll, onRunOn
                         ? "SAVED ✓"
                         : "SAVE NOTE"}
                     </button>
+                    {onClearAudio && (r.audio_available || r.baseline.audio_url || r.beta.audio_url) && (
+                      <button
+                        type="button"
+                        disabled={clearingCode === item.language_code || isRowRunning}
+                        onClick={async () => {
+                          if (confirmClearCode !== item.language_code) {
+                            setConfirmClearCode(item.language_code);
+                            setTimeout(() => setConfirmClearCode((cur) => (cur === item.language_code ? null : cur)), 4000);
+                            return;
+                          }
+                          setConfirmClearCode(null);
+                          await onClearAudio(item.language_code);
+                        }}
+                        title="Delete cached WAV files for BOTH Baseline and Beta variants of this language"
+                        className={`arcade-btn inline-flex items-center justify-center gap-1 rounded border px-3 py-1.5 font-mono text-[11px] font-bold disabled:opacity-50 ${
+                          confirmClearCode === item.language_code
+                            ? "border-red-400 bg-red-500/25 text-red-200 animate-pulse"
+                            : "border-arcade-border bg-arcade-card text-slate-300 hover:border-red-400/60 hover:text-red-300"
+                        }`}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        {clearingCode === item.language_code
+                          ? "CLEARING..."
+                          : confirmClearCode === item.language_code
+                          ? "CONFIRM?"
+                          : "CLEAR AUDIO"}
+                      </button>
+                    )}
+                    {hasSweepError(r) && onAiLogError && (
+                      <button
+                        type="button"
+                        disabled={aiDraftingCode !== null}
+                        onClick={() => onAiLogError(item.language_code)}
+                        className="arcade-btn inline-flex items-center justify-center gap-1 rounded border border-red-400/60 bg-red-500/15 px-3 py-1.5 font-mono text-[11px] font-bold text-red-200 hover:bg-red-500/25 disabled:opacity-50"
+                      >
+                        <Sparkles className={`h-3 w-3 ${aiDraftingCode === item.language_code ? "animate-pulse" : ""}`} />
+                        {aiDraftingCode === item.language_code ? "ANALYZING..." : "LOG ERROR (SARVAM AI)"}
+                      </button>
+                    )}
                   </div>
+
+                  {hasSweepError(r) && (
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded border border-amber-400/40 bg-amber-500/10 px-2.5 py-1.5 font-mono text-[10px] text-amber-200">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        Detected flags — Pro:{" "}
+                        {[
+                          r.beta.http_status >= 400 ? `HTTP ${r.beta.http_status}` : null,
+                          ...r.beta.verdict.anomaly_flags,
+                        ]
+                          .filter(Boolean)
+                          .join(", ") || "none"}{" "}
+                        · Base:{" "}
+                        {[
+                          r.baseline.http_status >= 400 ? `HTTP ${r.baseline.http_status}` : null,
+                          ...r.baseline.verdict.anomaly_flags,
+                        ]
+                          .filter(Boolean)
+                          .join(", ") || "none"}
+                      </span>
+                    </div>
+                  )}
                     </div>
                   </div>
                 </div>

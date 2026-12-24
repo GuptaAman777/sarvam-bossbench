@@ -15,7 +15,13 @@ from fastapi.staticfiles import StaticFiles
 from backend.adapters.sarvam_llm import CHAOS_PRESETS, SarvamLLMGenerator
 from backend.config import REPO_ROOT, get_settings
 from backend.core.cache import BudgetExceededError, utc_now_iso
-from backend.core.lang_sweep import get_lang_sweep_state, run_lang_sweep, save_lang_sweep_comment
+from backend.core.lang_sweep import (
+    ai_draft_lang_sweep_bug,
+    clear_lang_sweep_audio,
+    get_lang_sweep_state,
+    run_lang_sweep,
+    save_lang_sweep_comment,
+)
 from backend.core.runner import BossBenchRunner
 from backend.core.triager import triage_notes_to_bugs
 from backend.db.database import init_db, open_db
@@ -214,6 +220,70 @@ async def battle_comment(run_id: str, req: CommentRequest) -> dict[str, Any]:
     finally:
         await conn.close()
     return {"id": run_id, "user_comment": req.comment.strip()}
+
+
+@app.post("/api/battle/{run_id}/clear-audio")
+async def battle_clear_audio(run_id: str) -> dict[str, Any]:
+    """Delete cached audio files & api_cache rows for BOTH Baseline and Beta variants of a battle run."""
+    settings = get_settings()
+    conn = await open_db(settings.db_path)
+    cache_keys: set[str] = set()
+    audio_paths: set[str] = set()
+    deleted_rows = 0
+    try:
+        row = await (
+            await conn.execute(
+                """
+                SELECT baseline_cache_key, beta_cache_key, baseline_metrics_json, beta_metrics_json
+                FROM battle_runs WHERE id = ?
+                """,
+                (run_id,),
+            )
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail=f"Battle run '{run_id}' not found")
+
+        for ck_col in ("baseline_cache_key", "beta_cache_key"):
+            if row[ck_col]:
+                cache_keys.add(str(row[ck_col]))
+        for m_col in ("baseline_metrics_json", "beta_metrics_json"):
+            m = json.loads(row[m_col])
+            if m.get("cache_key"):
+                cache_keys.add(str(m["cache_key"]))
+            if m.get("audio_path"):
+                audio_paths.add(str(m["audio_path"]))
+
+        for ck in cache_keys:
+            r = await (
+                await conn.execute("SELECT audio_path FROM api_cache WHERE cache_key = ?", (ck,))
+            ).fetchone()
+            if r and r["audio_path"]:
+                audio_paths.add(str(r["audio_path"]))
+            cur = await conn.execute("DELETE FROM api_cache WHERE cache_key = ?", (ck,))
+            deleted_rows += cur.rowcount or 0
+        await conn.commit()
+    finally:
+        await conn.close()
+
+    deleted_files = 0
+    for ap in audio_paths:
+        p = Path(ap)
+        try:
+            if p.is_file() and p.resolve().parent == settings.audio_path.resolve():
+                p.unlink()
+                deleted_files += 1
+        except OSError:
+            pass
+
+    return {
+        "run_id": run_id,
+        "deleted_cache_rows": deleted_rows,
+        "deleted_audio_files": deleted_files,
+        "message": (
+            f"Cleared both audio variants for run {run_id[:8]} "
+            f"({deleted_rows} cache entry/entries, {deleted_files} audio file(s)). Votes & notes preserved."
+        ),
+    }
 
 
 @app.get("/api/battle/latest")
@@ -841,3 +911,22 @@ async def api_lang_sweep_comment(language_code: str, req: CommentRequest) -> dic
         return await save_lang_sweep_comment(get_settings(), language_code, req.comment)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/lang-sweep/{language_code}/clear-audio")
+async def api_lang_sweep_clear_audio(language_code: str) -> dict[str, Any]:
+    try:
+        return await clear_lang_sweep_audio(get_settings(), language_code)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/lang-sweep/{language_code}/ai-draft-bug")
+async def api_lang_sweep_ai_draft_bug(language_code: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+    model = str(body.get("model")).strip() if body and body.get("model") else None
+    try:
+        return await ai_draft_lang_sweep_bug(get_settings(), language_code, model=model)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc

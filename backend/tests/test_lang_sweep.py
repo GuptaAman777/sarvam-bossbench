@@ -73,6 +73,46 @@ def test_lang_sweep_end_to_end_dry_run_and_cache(tmp_path: Path, monkeypatch: py
         bad = client.post("/api/lang-sweep/run", json={"language_codes": ["xx-ZZ"]})
         assert bad.status_code == 400
 
+        # AI draft bug for Odia (dry-run deterministic) -> valid sanitized draft
+        ai_res = client.post("/api/lang-sweep/od-IN/ai-draft-bug")
+        assert ai_res.status_code == 200
+        ai_data = ai_res.json()
+        assert ai_data["dry_run"] is True
+        draft = ai_data["bug_draft"]
+        assert draft["severity"] in {"P0", "P1", "P2", "P3"}
+        assert draft["title"]
+        assert draft["summary"]
+        assert "api-subscription-key" not in draft["repro_curl"] or "$SARVAM_API_KEY" in draft["repro_curl"]
+
+        # Clear BOTH variants of Odia audio -> files removed, comment preserved, hi-IN untouched
+        clr = client.post("/api/lang-sweep/od-IN/clear-audio")
+        assert clr.status_code == 200
+        clr_data = clr.json()
+        assert clr_data["deleted_audio_files"] == 2
+        assert clr_data["deleted_cache_rows"] == 2
+        by_code_after = {l["language_code"]: l for l in clr_data["languages"]}
+        assert by_code_after["od-IN"]["result"]["audio_available"] is False
+        assert by_code_after["od-IN"]["result"]["beta"]["audio_url"] is None
+        assert by_code_after["od-IN"]["result"]["baseline"]["audio_url"] is None
+        assert by_code_after["od-IN"]["result"]["user_comment"] == "Odia accent clear"
+        assert by_code_after["hi-IN"]["result"]["audio_available"] is True
+
+        # Battle run clear-audio (both variants) -> /api/battle/latest returns None, vote/comment kept in DB
+        b_run = client.post(
+            "/api/battle/run",
+            json={"boss_id": "boss_1_codemix", "case_id": "b1_t1", "chaos_tier": 1},
+        )
+        assert b_run.status_code == 200
+        run_id = b_run.json()["id"]
+        assert client.post(f"/api/battle/{run_id}/vote", json={"vote": "beta"}).status_code == 200
+        assert client.post(f"/api/battle/{run_id}/comment", json={"comment": "Keep my note"}).status_code == 200
+        assert client.get("/api/battle/latest?boss_id=boss_1_codemix&case_id=b1_t1").json()["run"] is not None
+
+        b_clr = client.post(f"/api/battle/{run_id}/clear-audio")
+        assert b_clr.status_code == 200
+        assert b_clr.json()["deleted_audio_files"] == 2
+        assert client.get("/api/battle/latest?boss_id=boss_1_codemix&case_id=b1_t1").json()["run"] is None
+
         # Zero live calls used
         health = client.get("/api/health").json()
         assert health["live_calls_used"] == 0

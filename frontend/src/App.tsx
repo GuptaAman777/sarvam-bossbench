@@ -53,6 +53,9 @@ export default function App() {
   const [langSweep, setLangSweep] = useState<LangSweepResponse | null>(null);
   const [sweepRunning, setSweepRunning] = useState<string | null>(null);
   const [sweepRunningAll, setSweepRunningAll] = useState(false);
+  const [sweepAiDrafting, setSweepAiDrafting] = useState<string | null>(null);
+  const [sweepClearing, setSweepClearing] = useState<string | null>(null);
+  const [clearingBattleAudio, setClearingBattleAudio] = useState(false);
 
   const [running, setRunning] = useState(false);
   const [triaging, setTriaging] = useState(false);
@@ -233,6 +236,26 @@ export default function App() {
     showToast("Battle note saved to SQLite.");
   };
 
+  const handleClearBattleAudio = async () => {
+    if (!activeBattle) return;
+    setClearingBattleAudio(true);
+    setError(null);
+    try {
+      const res = await api.clearBattleAudio(activeBattle.id);
+      setBattlesByKey((prev) => {
+        const next = { ...prev };
+        delete next[battleKey];
+        return next;
+      });
+      await refreshMeta();
+      showToast(res.message);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to clear audio");
+    } finally {
+      setClearingBattleAudio(false);
+    }
+  };
+
   const handleRunDrift = async (customText?: string) => {
     setError(null);
     setRunning(true);
@@ -329,6 +352,36 @@ export default function App() {
     const updated = await api.getLangSweep();
     setLangSweep(updated);
     showToast(`Saved ${languageCode} note.`);
+  };
+
+  const handleClearLangAudio = async (languageCode: string) => {
+    setSweepClearing(languageCode);
+    setError(null);
+    try {
+      const res = await api.clearLangSweepAudio(languageCode);
+      setLangSweep(res);
+      await refreshMeta();
+      showToast(res.message);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : `Failed to clear ${languageCode} audio`);
+    } finally {
+      setSweepClearing(null);
+    }
+  };
+
+  const handleAiLogLangError = async (languageCode: string) => {
+    setSweepAiDrafting(languageCode);
+    setError(null);
+    try {
+      const res = await api.aiDraftLangSweepBug(languageCode, chaosModel);
+      setBugDraft(res.bug_draft);
+      await refreshMeta();
+      showToast(`Sarvam AI drafted ${res.bug_draft.severity} ticket for ${languageCode} (${res.model} · ${res.latency_ms}ms)`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : `AI error drafting failed for ${languageCode}`);
+    } finally {
+      setSweepAiDrafting(null);
+    }
   };
 
   const handleRunBurst = async (opts: { model_target: "beta" | "baseline"; concurrency: number; text: string; use_stream: boolean }) => {
@@ -614,9 +667,13 @@ export default function App() {
               data={langSweep}
               runningCode={sweepRunning}
               runningAll={sweepRunningAll}
+              aiDraftingCode={sweepAiDrafting}
+              clearingCode={sweepClearing}
               onRunAll={() => handleRunLangSweep()}
               onRunOne={(code) => handleRunLangSweep(code)}
               onSaveComment={handleSaveLangComment}
+              onClearAudio={handleClearLangAudio}
+              onAiLogError={handleAiLogLangError}
             />
           ) : activeView === "boss_4_drift" ? (
             <DriftLoopChart
@@ -727,10 +784,12 @@ export default function App() {
                 maxChars={maxChars}
                 running={running}
                 generating={generating}
+                clearingAudio={clearingBattleAudio}
                 aiLabel={aiBtnLabel}
                 battle={activeBattle}
                 onRunBattle={handleRunBattle}
                 onQuickGenerate={() => handleGeneratePrompt(false)}
+                onClearAudio={handleClearBattleAudio}
                 onVote={handleVote}
                 onSaveComment={handleSaveBattleComment}
                 onLogBug={openBugLogger}

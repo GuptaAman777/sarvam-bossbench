@@ -56,6 +56,13 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ comment }),
     }),
+  clearBattleAudio: (runId: string) =>
+    req<{
+      run_id: string;
+      deleted_cache_rows: number;
+      deleted_audio_files: number;
+      message: string;
+    }>(`/api/battle/${runId}/clear-audio`, { method: "POST" }),
   runDrift: (body: {
     case_id: string;
     text?: string;
@@ -182,6 +189,33 @@ export const api = {
       `/api/lang-sweep/${encodeURIComponent(languageCode)}/comment`,
       { method: "POST", body: JSON.stringify({ comment }) }
     ),
+  clearLangSweepAudio: (languageCode: string) =>
+    req<LangSweepResponse & { deleted_cache_rows: number; deleted_audio_files: number; message: string }>(
+      `/api/lang-sweep/${encodeURIComponent(languageCode)}/clear-audio`,
+      { method: "POST" }
+    ),
+  aiDraftLangSweepBug: (languageCode: string, model?: string) =>
+    req<{
+      language_code: string;
+      model: string;
+      latency_ms: number;
+      dry_run: boolean;
+      bug_draft: {
+        battle_run_id: string | null;
+        severity: "P0" | "P1" | "P2" | "P3";
+        category: string;
+        title: string;
+        summary: string;
+        repro_curl: string;
+        expected_behavior: string;
+        actual_behavior: string;
+        audio_path: string | null;
+        dsp_snapshot: Record<string, unknown> | null;
+      };
+    }>(`/api/lang-sweep/${encodeURIComponent(languageCode)}/ai-draft-bug`, {
+      method: "POST",
+      body: JSON.stringify(model ? { model } : {}),
+    }),
   generatePrompt: (body: {
     chaos_type: "code_mix" | "numbers_codes" | "expressive_tags" | "code_tech" | "adversarial_weird" | "random";
     language_code: string;

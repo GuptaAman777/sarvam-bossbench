@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Bug, CheckCircle2, Dices, Eye, EyeOff, MessageSquare, Play, Save, Scale, Sparkles, XCircle } from "lucide-react";
+import { AlertTriangle, Bug, CheckCircle2, Dices, Eye, EyeOff, MessageSquare, Play, Save, Scale, Sparkles, Trash2, XCircle } from "lucide-react";
 import type { BattleRunResponse, SideResult } from "../types";
 import { LoadingWave } from "./LoadingWave";
 import { WaveformPlayer } from "./WaveformPlayer";
@@ -17,10 +17,12 @@ interface Props {
   maxChars: number;
   running: boolean;
   generating?: boolean;
+  clearingAudio?: boolean;
   aiLabel?: string;
   battle: BattleRunResponse | null;
   onRunBattle: (forceRefresh?: boolean) => void;
   onQuickGenerate?: () => void;
+  onClearAudio?: () => Promise<void> | void;
   onVote: (vote: "beta" | "baseline" | "tie" | "both_fail") => void;
   onSaveComment: (comment: string) => Promise<void>;
   onLogBug: (side: SideResult) => void;
@@ -61,10 +63,12 @@ export function ArenaSplitView({
   maxChars,
   running,
   generating = false,
+  clearingAudio = false,
   aiLabel = "AI 105B",
   battle,
   onRunBattle,
   onQuickGenerate,
+  onClearAudio,
   onVote,
   onSaveComment,
   onLogBug,
@@ -74,11 +78,19 @@ export function ArenaSplitView({
   const [commentDraft, setCommentDraft] = useState("");
   const [savingNote, setSavingNote] = useState(false);
   const [noteSaved, setNoteSaved] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   useEffect(() => {
     setCommentDraft(battle?.user_comment || "");
     setNoteSaved(false);
+    setConfirmClear(false);
   }, [battle?.id, battle?.user_comment]);
+
+  useEffect(() => {
+    if (!confirmClear) return;
+    const t = setTimeout(() => setConfirmClear(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirmClear]);
 
   const handleSaveNote = async () => {
     if (!battle) return;
@@ -453,6 +465,30 @@ export function ArenaSplitView({
               >
                 <Dices className="h-3.5 w-3.5" />
                 {generating ? "GEN..." : aiLabel}
+              </button>
+            )}
+
+            {battle && onClearAudio && (battle.baseline.audio_url || battle.beta.audio_url) && (
+              <button
+                type="button"
+                disabled={running || clearingAudio}
+                onClick={() => {
+                  if (!confirmClear) {
+                    setConfirmClear(true);
+                    return;
+                  }
+                  setConfirmClear(false);
+                  onClearAudio();
+                }}
+                title="Delete cached WAV files for BOTH Baseline and Beta variants of this battle (votes & notes preserved)"
+                className={`arcade-btn inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-xs font-bold disabled:opacity-50 ${
+                  confirmClear
+                    ? "border-red-400 bg-red-500/25 text-red-200 animate-pulse"
+                    : "border-arcade-border bg-arcade-deep text-slate-300 hover:border-red-400/60 hover:text-red-300"
+                }`}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {clearingAudio ? "CLEARING..." : confirmClear ? "CONFIRM?" : "CLEAR AUDIO"}
               </button>
             )}
 

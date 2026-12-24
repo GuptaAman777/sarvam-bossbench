@@ -608,7 +608,7 @@ export default function App() {
             </div>
           )}
 
-          <div key={activeView} className="anim-enter">
+          <div>
           {activeView === "lang_sweep" ? (
             <LangSweepView
               data={langSweep}

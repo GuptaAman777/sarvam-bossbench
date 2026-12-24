@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronUp, Globe, MessageSquare, Play, Save } from "lucide-react";
+import { ChevronDown, Globe, MessageSquare, Play, Save } from "lucide-react";
 import type { LangSweepItem, LangSweepResponse } from "../types";
 import { WaveformPlayer } from "./WaveformPlayer";
 
@@ -19,17 +19,17 @@ function werTone(wer: number): string {
   return "bg-red-500/20 text-red-300 border-red-400/40";
 }
 
-function MiniWave({ count = 16 }: { count?: number }) {
+function MiniWave({ count = 12 }: { count?: number }) {
   return (
-    <div className="flex h-6 items-center gap-[2.5px]">
+    <div className="flex h-5 items-center gap-[2.5px]">
       {Array.from({ length: count }).map((_, i) => (
         <span
           key={i}
-          className="wave-bar h-5 w-[3px] rounded-full"
+          className="wave-bar h-4 w-[3px] rounded-full"
           style={{
             backgroundColor: i % 2 === 0 ? "#FF6B2B" : "#38BDF8",
-            animationDelay: `${(i % 8) * 70}ms`,
-            animationDuration: `${0.68 + ((i * 7) % 4) * 0.09}s`,
+            animationDelay: `${i * 55}ms`,
+            animationDuration: "1.05s",
           }}
         />
       ))}
@@ -114,7 +114,7 @@ export function LangSweepView({ data, runningCode, runningAll, onRunAll, onRunOn
         {/* Live Animated Sweep Progress Bar */}
         <div className="mt-3 h-2 w-full overflow-hidden rounded-full border border-arcade-border bg-slate-950">
           <div
-            className={`h-full rounded-full bg-gradient-to-r from-arcade-cyan via-emerald-400 to-arcade-orange transition-all duration-500 ease-out ${
+            className={`h-full rounded-full bg-gradient-to-r from-arcade-cyan via-emerald-400 to-arcade-orange transition-[width] duration-700 ease-out ${
               runningAll || runningCode ? "anim-progress-bar" : ""
             }`}
             style={{ width: `${Math.round((tested.length / Math.max(items.length, 1)) * 100)}%` }}
@@ -154,9 +154,9 @@ export function LangSweepView({ data, runningCode, runningAll, onRunAll, onRunOn
         </div>
       </div>
 
-      {/* Heatmap Rows */}
+      {/* Heatmap Rows — zero-flicker locked height + GPU accordion */}
       <div className="flex flex-col gap-2">
-        {items.map((item, idx) => {
+        {items.map((item) => {
           const r = item.result;
           const isRowRunning = runningCode === item.language_code;
           const isOpen = expanded === item.language_code;
@@ -165,8 +165,7 @@ export function LangSweepView({ data, runningCode, runningAll, onRunAll, onRunOn
           return (
             <div
               key={item.language_code}
-              style={{ animationDelay: `${idx * 35}ms` }}
-              className={`anim-enter overflow-hidden rounded-lg border bg-arcade-card transition-all duration-200 ${
+              className={`rounded-lg border bg-arcade-card transition-[border-color,box-shadow] duration-300 ease-out ${
                 isRowRunning
                   ? "anim-sheen border-arcade-orange arcade-glow-orange"
                   : isOpen
@@ -174,7 +173,7 @@ export function LangSweepView({ data, runningCode, runningAll, onRunAll, onRunOn
                   : "border-arcade-border hover:border-slate-500"
               }`}
             >
-              <div className="grid grid-cols-1 items-center gap-2 px-3.5 py-2.5 sm:grid-cols-[190px_1fr_1fr_auto]">
+              <div className="grid min-h-[54px] grid-cols-1 items-center gap-2 px-3.5 py-2.5 sm:grid-cols-[190px_1fr_1fr_auto]">
                 {/* Language Info */}
                 <button
                   type="button"
@@ -182,9 +181,9 @@ export function LangSweepView({ data, runningCode, runningAll, onRunAll, onRunOn
                   className={`flex items-center gap-2 text-left ${r ? "cursor-pointer" : "cursor-default"}`}
                 >
                   <span
-                    className={`w-12 rounded border px-1.5 py-0.5 text-center font-mono text-[10px] font-bold transition ${
+                    className={`w-12 rounded border px-1.5 py-0.5 text-center font-mono text-[10px] font-bold transition-colors duration-200 ${
                       isRowRunning
-                        ? "border-arcade-orange bg-arcade-orange/20 text-arcade-orange animate-pulse"
+                        ? "border-arcade-orange bg-arcade-orange/20 text-arcade-orange"
                         : "border-arcade-border bg-arcade-deep text-arcade-cyan"
                     }`}
                   >
@@ -196,59 +195,63 @@ export function LangSweepView({ data, runningCode, runningAll, onRunAll, onRunOn
                   </div>
                 </button>
 
-                {/* Baseline Cell */}
-                {isRowRunning ? (
-                  <div className="flex items-center gap-2 font-mono text-[10px] text-arcade-cyan">
-                    <MiniWave count={12} />
-                    <span className="animate-pulse">Synthesizing...</span>
-                  </div>
-                ) : r ? (
-                  <div className="anim-pop flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-                    <span className="text-slate-500">BASE</span>
-                    <span className={`rounded border px-1.5 py-0.5 font-bold ${werTone(r.baseline.text_eval.wer)}`}>
-                      WER {(r.baseline.text_eval.wer * 100).toFixed(0)}%
-                    </span>
-                    <span className="rounded bg-arcade-deep px-1.5 py-0.5 text-slate-300">
-                      {Math.round(r.baseline.dsp.ttfa_ms)}ms
-                    </span>
-                    <span className="rounded bg-arcade-deep px-1.5 py-0.5 text-slate-300">
-                      ENT {Math.round(r.baseline.text_eval.entity_survival_rate * 100)}%
-                    </span>
-                  </div>
-                ) : (
-                  <div className="font-mono text-[10px] text-slate-500">Baseline: not run yet</div>
-                )}
-
-                {/* Beta Cell */}
-                {isRowRunning ? (
-                  <div className="flex items-center gap-2 font-mono text-[10px] text-arcade-orange">
-                    <MiniWave count={12} />
-                    <span className="animate-pulse">Scoring + STT...</span>
-                  </div>
-                ) : r ? (
-                  <div className="anim-pop flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-                    <span className="text-arcade-orange">PRO</span>
-                    <span className={`rounded border px-1.5 py-0.5 font-bold ${werTone(r.beta.text_eval.wer)}`}>
-                      WER {(r.beta.text_eval.wer * 100).toFixed(0)}%
-                    </span>
-                    <span className="rounded bg-arcade-deep px-1.5 py-0.5 text-slate-300">
-                      {Math.round(r.beta.dsp.ttfa_ms)}ms
-                    </span>
-                    <span className="rounded bg-arcade-deep px-1.5 py-0.5 text-slate-300">
-                      ENT {Math.round(r.beta.text_eval.entity_survival_rate * 100)}%
-                    </span>
-                    {r.winner === "beta" && (
-                      <span className="anim-pop rounded bg-emerald-500/20 px-1.5 py-0.5 font-bold text-emerald-300">WIN</span>
-                    )}
-                    {r.beta.http_status >= 400 && (
-                      <span className="rounded bg-red-500/20 px-1.5 py-0.5 font-bold text-red-300">
-                        HTTP {r.beta.http_status}
+                {/* Baseline Cell (fixed height so zero layout jump) */}
+                <div className="flex min-h-[26px] flex-wrap items-center gap-1.5 font-mono text-[10px]">
+                  {isRowRunning ? (
+                    <div className="flex items-center gap-2 text-arcade-cyan">
+                      <MiniWave count={10} />
+                      <span>Synthesizing...</span>
+                    </div>
+                  ) : r ? (
+                    <>
+                      <span className="text-slate-500">BASE</span>
+                      <span className={`rounded border px-1.5 py-0.5 font-bold transition-colors duration-300 ${werTone(r.baseline.text_eval.wer)}`}>
+                        WER {(r.baseline.text_eval.wer * 100).toFixed(0)}%
                       </span>
-                    )}
-                  </div>
-                ) : (
-                  <div className="font-mono text-[10px] text-slate-500">Pro speaker: {item.beta_speaker}</div>
-                )}
+                      <span className="rounded bg-arcade-deep px-1.5 py-0.5 text-slate-300">
+                        {Math.round(r.baseline.dsp.ttfa_ms)}ms
+                      </span>
+                      <span className="rounded bg-arcade-deep px-1.5 py-0.5 text-slate-300">
+                        ENT {Math.round(r.baseline.text_eval.entity_survival_rate * 100)}%
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-slate-500">Baseline: not run yet</span>
+                  )}
+                </div>
+
+                {/* Beta Cell (fixed height so zero layout jump) */}
+                <div className="flex min-h-[26px] flex-wrap items-center gap-1.5 font-mono text-[10px]">
+                  {isRowRunning ? (
+                    <div className="flex items-center gap-2 text-arcade-orange">
+                      <MiniWave count={10} />
+                      <span>Scoring + STT...</span>
+                    </div>
+                  ) : r ? (
+                    <>
+                      <span className="text-arcade-orange">PRO</span>
+                      <span className={`rounded border px-1.5 py-0.5 font-bold transition-colors duration-300 ${werTone(r.beta.text_eval.wer)}`}>
+                        WER {(r.beta.text_eval.wer * 100).toFixed(0)}%
+                      </span>
+                      <span className="rounded bg-arcade-deep px-1.5 py-0.5 text-slate-300">
+                        {Math.round(r.beta.dsp.ttfa_ms)}ms
+                      </span>
+                      <span className="rounded bg-arcade-deep px-1.5 py-0.5 text-slate-300">
+                        ENT {Math.round(r.beta.text_eval.entity_survival_rate * 100)}%
+                      </span>
+                      {r.winner === "beta" && (
+                        <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-bold text-emerald-300">WIN</span>
+                      )}
+                      {r.beta.http_status >= 400 && (
+                        <span className="rounded bg-red-500/20 px-1.5 py-0.5 font-bold text-red-300">
+                          HTTP {r.beta.http_status}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-slate-500">Pro speaker: {item.beta_speaker}</span>
+                  )}
+                </div>
 
                 {/* Actions */}
                 <div className="flex items-center justify-end gap-1.5">
@@ -256,7 +259,7 @@ export function LangSweepView({ data, runningCode, runningAll, onRunAll, onRunOn
                     type="button"
                     disabled={runningCode !== null || runningAll}
                     onClick={() => onRunOne(item.language_code)}
-                    className="rounded border border-arcade-orange/60 bg-arcade-orange/15 px-2.5 py-1 font-mono text-[10px] font-bold text-orange-200 transition hover:scale-[1.03] hover:bg-arcade-orange/25 active:scale-[0.97] disabled:opacity-50"
+                    className="min-w-[60px] rounded border border-arcade-orange/60 bg-arcade-orange/15 px-2.5 py-1 font-mono text-[10px] font-bold text-orange-200 transition-colors duration-150 hover:bg-arcade-orange/25 disabled:opacity-50"
                   >
                     {isRowRunning ? "LIVE..." : r ? "RE-RUN" : "RUN"}
                   </button>
@@ -264,18 +267,20 @@ export function LangSweepView({ data, runningCode, runningAll, onRunAll, onRunOn
                     <button
                       type="button"
                       onClick={() => toggleExpand(item)}
-                      className="rounded border border-arcade-border bg-arcade-deep p-1 text-slate-300 transition hover:text-white"
+                      className="rounded border border-arcade-border bg-arcade-deep p-1 text-slate-300 transition-colors duration-150 hover:text-white"
                       title="Listen & compare"
                     >
-                      {isOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                      <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`} />
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* Expanded Audio Compare & Notes */}
-              {isOpen && r && (
-                <div className="anim-enter border-t border-arcade-border bg-arcade-deep/60 p-3.5">
+              {/* Smooth GPU Accordion Drawer (zero unmount flicker) */}
+              {r && (
+                <div className="accordion-panel" data-open={isOpen ? "true" : "false"}>
+                  <div className="accordion-inner">
+                    <div className="border-t border-arcade-border bg-arcade-deep/60 p-3.5">
                   <div className="mb-3 rounded border border-arcade-border bg-arcade-bg px-3 py-2 font-mono text-xs text-slate-200">
                     <span className="mr-2 text-[10px] text-slate-400">INPUT ({item.language_code}):</span>
                     {r.input_text}
@@ -340,6 +345,8 @@ export function LangSweepView({ data, runningCode, runningAll, onRunAll, onRunOn
                         ? "SAVED ✓"
                         : "SAVE NOTE"}
                     </button>
+                  </div>
+                    </div>
                   </div>
                 </div>
               )}

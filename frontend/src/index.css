@@ -45,8 +45,8 @@
 @keyframes bossWave {
   0%,
   100% {
-    transform: scaleY(0.22);
-    opacity: 0.45;
+    transform: scaleY(0.28);
+    opacity: 0.55;
   }
   50% {
     transform: scaleY(1);
@@ -56,49 +56,34 @@
 
 .wave-bar {
   transform-origin: center;
-  animation: bossWave 0.95s ease-in-out infinite;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  animation: bossWave 1.05s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 
-@keyframes fadeSlideIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/* Smooth zero-flicker accordion for expandable panels */
+.accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
+  opacity: 0;
 }
 
-.anim-enter {
-  animation: fadeSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+.accordion-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
 }
 
-@keyframes popBadge {
-  0% {
-    transform: scale(0.75);
-    opacity: 0;
-  }
-  65% {
-    transform: scale(1.08);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-.anim-pop {
-  animation: popBadge 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+.accordion-inner {
+  overflow: hidden;
 }
 
 @keyframes sweepSheen {
   0% {
-    transform: translateX(-100%);
+    transform: translate3d(-100%, 0, 0);
   }
   100% {
-    transform: translateX(100%);
+    transform: translate3d(100%, 0, 0);
   }
 }
 
@@ -111,9 +96,32 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.14), rgba(255, 107, 43, 0.18), transparent);
-  animation: sweepSheen 1.4s ease-in-out infinite;
+  will-change: transform;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(56, 189, 248, 0.1) 40%,
+    rgba(255, 107, 43, 0.14) 60%,
+    transparent 100%
+  );
+  animation: sweepSheen 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   pointer-events: none;
+}
+
+@keyframes softReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.anim-reveal {
+  will-change: transform, opacity;
+  animation: softReveal 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes stripeFlow {
@@ -121,21 +129,21 @@
     background-position: 0 0;
   }
   100% {
-    background-position: 32px 0;
+    background-position: 28px 0;
   }
 }
 
 .anim-progress-bar {
   background-image: linear-gradient(
     -45deg,
-    rgba(255, 255, 255, 0.18) 25%,
+    rgba(255, 255, 255, 0.16) 25%,
     transparent 25%,
     transparent 50%,
-    rgba(255, 255, 255, 0.18) 50%,
-    rgba(255, 255, 255, 0.18) 75%,
+    rgba(255, 255, 255, 0.16) 50%,
+    rgba(255, 255, 255, 0.16) 75%,
     transparent 75%,
     transparent
   );
-  background-size: 32px 32px;
-  animation: stripeFlow 0.75s linear infinite;
+  background-size: 28px 28px;
+  animation: stripeFlow 0.9s linear infinite;
 }

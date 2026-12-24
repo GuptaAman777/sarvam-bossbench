@@ -87,3 +87,24 @@ def test_low_volume_and_latency_spike_detected():
     assert "WARN_LOW_VOLUME" in res["flags"]
     assert "P3_LATENCY_SPIKE" in res["flags"]
     assert res["rtf"] > 1.0
+
+
+def test_split_wav_for_saaras_chunks_long_audio_cleanly():
+    import io
+    import wave
+
+    from backend.adapters.sarvam_stt import _split_wav_for_saaras
+
+    short_wav = synthesize_wav_bytes(duration_sec=12.0, seed=10)
+    assert len(_split_wav_for_saaras(short_wav)) == 1
+
+    long_wav = synthesize_wav_bytes(duration_sec=43.0, seed=11)
+    chunks = _split_wav_for_saaras(long_wav)
+    assert len(chunks) == 2
+    total_dur = 0.0
+    for c in chunks:
+        with wave.open(io.BytesIO(c), "rb") as wf:
+            dur = wf.getnframes() / float(wf.getframerate())
+            assert 0.5 < dur <= 28.0
+            total_dur += dur
+    assert abs(total_dur - 43.0) < 0.05

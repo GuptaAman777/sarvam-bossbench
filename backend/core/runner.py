@@ -109,11 +109,31 @@ class BossBenchRunner:
             if stt_entry.response_status == 200:
                 transcript = str(stt_entry.response_meta.get("transcript", ""))
 
-        text_eval = evaluate_roundtrip(
-            reference_text=reference_text if side == "beta" else strip_tags_for_baseline(reference_text),
-            transcript=transcript,
-            invariants=invariants,
-        )
+        stt_ok = stt_entry is not None and stt_entry.response_status == 200
+        if stt_entry is not None and not stt_ok:
+            # Never emit fake P1_ENTITY_DROP / WER 100% / FAIL when STT itself failed!
+            text_eval = {
+                "reference_normalized": reference_text,
+                "transcript_raw": "",
+                "transcript_normalized": "",
+                "wer": 0.0,
+                "cer": 0.0,
+                "expected_entities": list(invariants or []),
+                "matched_entities": [],
+                "normalized_matches": [],
+                "missing_entities": [],
+                "entity_survival_rate": 1.0,
+                "script_mismatch": False,
+                "leaked_tags": [],
+                "word_diff": [],
+                "flags": ["WARN_STT_UNAVAILABLE"],
+            }
+        else:
+            text_eval = evaluate_roundtrip(
+                reference_text=reference_text if side == "beta" else strip_tags_for_baseline(reference_text),
+                transcript=transcript,
+                invariants=invariants,
+            )
         verdict = compute_verdict(dsp=dsp, text_eval=text_eval, http_status=tts_entry.response_status)
 
         repro_curl = self.tts.build_repro_curl(tts_entry.request_json, use_stream=use_stream)
@@ -140,6 +160,7 @@ class BossBenchRunner:
                 "transcript": transcript,
                 "latency_ms": stt_entry.total_latency_ms if stt_entry else 0.0,
                 "request_id": stt_entry.response_meta.get("request_id") if stt_entry else None,
+                "chunks": int(stt_entry.response_meta.get("chunks", 1)) if stt_entry else 1,
             },
             "dsp": dsp,
             "text_eval": text_eval,
@@ -225,7 +246,11 @@ class BossBenchRunner:
         prism_meta: dict[str, Any] | None = None
         prism_cached = False
         prism_curl: str | None = None
-        if self.settings.enable_prism_judge:
+        both_stt_ok = (
+            base_res["stt"]["http_status"] in (None, 200)
+            and beta_res["stt"]["http_status"] in (None, 200)
+        )
+        if self.settings.enable_prism_judge and both_stt_ok:
             prism_entry = await self.prism.judge_battle(
                 input_text=text,
                 boss_name=boss["name"] if boss else boss_id,

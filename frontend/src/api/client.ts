@@ -117,7 +117,13 @@ export const api = {
       message: string;
     }>("/api/bugs/triage-notes", { method: "POST" }),
   exportFeedback: (body?: {
-    ai_model: "sarvam-105b" | "sarvam-105b-conversations" | "none";
+    ai_model:
+      | "sarvam-105b"
+      | "sarvam-105b-conversations"
+      | "deepseekv4.1-flash-1214"
+      | "deepseekv4.1-flash-1017-interactive"
+      | "deepseekv4-pro"
+      | "none";
     output_filename: "FEEDBACK.md" | "FEEDBACK_EXPORT.md";
   }) =>
     req<ExportFeedbackResponse>("/api/export/feedback", {

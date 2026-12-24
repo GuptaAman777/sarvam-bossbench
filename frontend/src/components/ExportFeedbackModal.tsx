@@ -2,10 +2,18 @@ import { useState } from "react";
 import { Download, FileText, Printer, Sparkles, X } from "lucide-react";
 import type { ExportFeedbackResponse } from "../types";
 
+type ReportModel =
+  | "sarvam-105b-conversations"
+  | "sarvam-105b"
+  | "deepseekv4.1-flash-1214"
+  | "deepseekv4.1-flash-1017-interactive"
+  | "deepseekv4-pro"
+  | "none";
+
 interface Props {
   onClose: () => void;
   onGenerate: (opts: {
-    ai_model: "sarvam-105b" | "sarvam-105b-conversations" | "none";
+    ai_model: ReportModel;
     output_filename: "FEEDBACK.md" | "FEEDBACK_EXPORT.md";
   }) => Promise<ExportFeedbackResponse>;
 }
@@ -416,9 +424,7 @@ function buildExecutiveDocument(md: string, title: string): string {
 }
 
 export function ExportFeedbackModal({ onClose, onGenerate }: Props) {
-  const [aiModel, setAiModel] = useState<"sarvam-105b" | "sarvam-105b-conversations" | "none">(
-    "sarvam-105b-conversations"
-  );
+  const [aiModel, setAiModel] = useState<ReportModel>("deepseekv4.1-flash-1214");
   const [filename, setFilename] = useState<"FEEDBACK.md" | "FEEDBACK_EXPORT.md">("FEEDBACK_EXPORT.md");
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -496,8 +502,11 @@ export function ExportFeedbackModal({ onClose, onGenerate }: Props) {
               onChange={(e) => setAiModel(e.target.value as typeof aiModel)}
               className="rounded border border-arcade-border bg-arcade-deep px-2.5 py-2 text-white"
             >
-              <option value="sarvam-105b-conversations">sarvam-105b-conversations (recommended · ~2.5s)</option>
-              <option value="sarvam-105b">sarvam-105b (reasoning model · slower)</option>
+              <option value="deepseekv4.1-flash-1214">DeepSeek V4.1 Flash 1214 (GA · sharp prose)</option>
+              <option value="deepseekv4.1-flash-1017-interactive">DeepSeek V4.1 Flash Interactive (200+ tok/s)</option>
+              <option value="deepseekv4-pro">DeepSeek V4 Pro (beta · if provisioned)</option>
+              <option value="sarvam-105b-conversations">sarvam-105b-conversations (fast · ~2.5s)</option>
+              <option value="sarvam-105b">sarvam-105b (reasoning · slower)</option>
               <option value="none">Local template only (0 credits)</option>
             </select>
           </label>

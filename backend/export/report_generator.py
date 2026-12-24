@@ -181,11 +181,13 @@ async def _synthesize_prose_with_sarvam(
         ],
         "temperature": 0.3,
         "top_p": 0.9,
-        "max_tokens": 8000 if model == "sarvam-105b" else 2500,
+        "max_tokens": 8000 if model == "sarvam-105b" else 3000,
     }
     if model == "sarvam-105b":
-        # Note: live /v2 ignores reasoning_effort=null and spends reasoning tokens before emitting content
         payload["reasoning_effort"] = "low"
+    elif model.startswith("deepseek"):
+        # Per GET /v2/models: DeepSeek models disable reasoning cleanly with "reasoning_effort": "none"
+        payload["reasoning_effort"] = "none"
 
     endpoint = "/v2/chat/completions"
     url = f"{settings.sarvam_base_url.rstrip('/')}{endpoint}"

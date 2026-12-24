@@ -57,8 +57,15 @@ class GeneratePromptRequest(BaseModel):
 
 
 class ExportFeedbackRequest(BaseModel):
-    ai_model: Literal["sarvam-105b", "sarvam-105b-conversations", "none"] = "sarvam-105b"
-    output_filename: Literal["FEEDBACK.md", "FEEDBACK_EXPORT.md"] = "FEEDBACK.md"
+    ai_model: Literal[
+        "sarvam-105b-conversations",
+        "sarvam-105b",
+        "deepseekv4.1-flash-1214",
+        "deepseekv4.1-flash-1017-interactive",
+        "deepseekv4-pro",
+        "none",
+    ] = "sarvam-105b-conversations"
+    output_filename: Literal["FEEDBACK.md", "FEEDBACK_EXPORT.md"] = "FEEDBACK_EXPORT.md"
 
 
 class SettingsUpdateRequest(BaseModel):

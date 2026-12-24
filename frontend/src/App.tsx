@@ -100,15 +100,19 @@ export default function App() {
     }
     if (currentCase) {
       setPromptText(currentCase.text);
-      // Auto-load saved run for this Boss + Tier (0 live calls!)
+      // Always re-check latest cached run dynamically so cleared cache stays empty across tab switches
       const key = `${activeView}_t${activeTier}`;
-      if (!battlesByKey[key]) {
-        api.getLatestBattle(activeView, currentCase.id).then((res) => {
+      api.getLatestBattle(activeView, currentCase.id).then((res) => {
+        setBattlesByKey((prev) => {
+          const next = { ...prev };
           if (res.run) {
-            setBattlesByKey((prev) => ({ ...prev, [key]: res.run! }));
+            next[key] = res.run;
+          } else {
+            delete next[key];
           }
-        }).catch(() => {});
-      }
+          return next;
+        });
+      }).catch(() => {});
     }
   }, [activeView, activeTier, currentCase?.id, driftCaseId]); // eslint-disable-line react-hooks/exhaustive-deps
 

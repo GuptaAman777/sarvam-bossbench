@@ -242,11 +242,11 @@ async def battle_latest(case_id: str | None = None, boss_id: str | None = None) 
 
     base_res = json.loads(row["baseline_metrics_json"])
     beta_res = json.loads(row["beta_metrics_json"])
+    # Dynamically hide stale battle runs whose cached audio files were wiped
     for side_obj in (base_res, beta_res):
         ap = side_obj.get("audio_path")
         if ap and not Path(ap).is_file():
-            side_obj["audio_url"] = None
-            side_obj["cached"] = False
+            return {"run": None}
     prism_meta = json.loads(row["prism_verdict_json"]) if row["prism_verdict_json"] else None
     boss, _ = runner.find_case(row["boss_id"], row["case_id"])
     deltas = {
@@ -322,14 +322,14 @@ async def drift_latest(case_id: str | None = None) -> dict[str, Any]:
         return {"session": None}
     beta_chain = json.loads(row["beta_json"])
     base_chain = json.loads(row["baseline_json"]) if row["baseline_json"] else None
+    # Dynamically hide stale drift sessions whose cached audio files were wiped
     for ch in (beta_chain, base_chain):
         if not ch:
             continue
         for hp in ch.get("hops", []):
             ap = hp.get("audio_path")
             if ap and not Path(ap).is_file():
-                hp["audio_url"] = None
-                hp["cached"] = False
+                return {"session": None}
     return {
         "session": {
             "id": row["id"],
